@@ -31,12 +31,13 @@
       const stem = (cut ? cut[0] : s + 'n').replace(/[aeiou]+$/, '');
       return stem[0].toUpperCase() + stem.slice(1);
     };
+    const rude = /f[au][ck]|fag|shit|shat|[ck]unt|di[ck]|co[ck]|[ck]um|tit|ass|sex|nig|rap|porn|pis|puss|slut|anus|peni|nazi|jap|hu[iyj]|khu|pizd|eb[aiu]|blya|suk|mud[ai]/i;
     const stems = [];
     const addLang = (parent, seats, gen) => {
-      const fresh = (v) => { const s = stemOf(v); return !stems.some((q) => q.slice(0, 3) === s.slice(0, 3)); };
-      const seat = seats.find(fresh) ?? seats.find((v) => !stems.includes(stemOf(v))) ?? seats[0];
+      const fresh = (v) => { const s = stemOf(v); return !rude.test(s) && !stems.some((q) => q.slice(0, 3) === s.slice(0, 3)); };
+      const seat = seats.find(fresh) ?? seats.find((v) => !rude.test(stemOf(v)) && !stems.includes(stemOf(v))) ?? seats[0];
       let stem = stemOf(seat);
-      if (stems.includes(stem)) stem = stemOf(seat, 2);
+      if (stems.includes(stem) || rude.test(stem)) stem = stemOf(seat, 2);
       const end = T.rng(seed, 'suffix', langs.length).shuffle(['ic', 'ish', 'an', 'ese', 'ian']).find((e) => !langs.some((l) => l.name === stem + e)) ?? 'ic of the ' + ['north', 'south', 'east', 'west'][langs.length % 4];
       stems.push(stem);
       const l = { id: langs.length, parent, seat, born: gen, died: -1, name: stem + end };

@@ -1,7 +1,7 @@
 (() => {
   const T = globalThis.T, G = T.GEN, M = T.M;
   const $ = (id) => document.getElementById(id);
-  const START = '624';
+  const START = '674';
   const COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty', 'twenty-one', 'twenty-two', 'twenty-three', 'twenty-four', 'twenty-five', 'twenty-six', 'twenty-seven', 'twenty-eight', 'twenty-nine', 'thirty'];
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
   const cap = (s) => s[0].toUpperCase() + s.slice(1);
