@@ -126,6 +126,14 @@
     });
   };
 
+  const drawPeek = () => {
+    const { village: v, gen: g, m } = state, box = $('peek');
+    box.hidden = !state.peek;
+    if (!state.peek) return;
+    const w = world.lex[v][g] && world.lex[v][g][m], l = w && world.lang[v][g];
+    fill(box, (act) => `${w ? ear(act, () => [{ w, voice: voice(v) }], 'Listen') : ''}<div>${w ? `<span class="meta">“${word(m)}” in ${place(v)} ${swatch(l)}${langName(l)}</span>${form(w)}` : '<b>An empty valley</b>'}</div><button type="button" ${act(() => go('panel'))}>More</button>`);
+  };
+
   const drawWave = () => {
     const box = $('wave'), w = world.waves[state.wave];
     box.hidden = !w;
@@ -160,6 +168,7 @@
         const end = q.died < 0 ? G : q.died - 1;
         if (state.gen < q.born || state.gen > end) state.gen = end;
         state.village = T.seatOf(world, l, state.gen);
+        state.peek = true;
         state.wave = -1;
         if (q.died < 0) state.lang = l;
         moment();
@@ -348,6 +357,7 @@
     headline();
     drawMap();
     drawPanel();
+    drawPeek();
     drawWave();
     $('year').value = state.gen;
     $('year').setAttribute('aria-valuetext', `Year ${year(state.gen)}`);
@@ -424,7 +434,7 @@
     $('status').textContent = 'Working out 2,000 years again.';
     setTimeout(() => {
       state.wave = -1;
-      if (!same) { state.gen = G; state.village = 0; state.lang = -1; state.allDead = false; }
+      if (!same) { state.gen = G; state.village = 0; state.lang = -1; state.allDead = false; state.peek = false; }
       compute();
       if (!same) state.village = bestVillage();
       newRound(0);
@@ -440,7 +450,7 @@
     if (saved && saved.seed) Object.assign(state, saved, { tool: 'look' });
     else if (from) Object.assign(state, from);
     colors = theme();
-    view = T.MapView($('map'), { pick(v) { state.village = v; moment(); drawLife(); }, edit(points) { state.strokes.push(points); rebuild(true); } });
+    view = T.MapView($('map'), { pick(v) { state.village = v; state.peek = true; moment(); drawLife(); }, edit(points) { state.strokes.push(points); rebuild(true); } });
     compute();
     if (!saved || !saved.seed) state.village = bestVillage();
     const g = saved && saved.game;

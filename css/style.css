@@ -105,6 +105,13 @@ fieldset { border: 0; margin: 0; padding: 0; }
 .legend { background: var(--paper); padding: 20px; border: 1.5px solid var(--ink); outline: 1.5px solid var(--ink); outline-offset: -6px; align-self: start; display: grid; gap: 16px; }
 .legend h2 { font-size: 34px; }
 .legend .form.big { font-size: 46px; line-height: 1.1; overflow-wrap: anywhere; }
+.peek { display: flex; align-items: center; gap: 12px; position: relative; z-index: 1; margin-top: 6px; min-height: 68px; padding: 6px 10px; background: var(--paper); border: 1.5px solid var(--ink); }
+.peek[hidden] { display: none; }
+.peek div { flex: 1; min-width: 0; line-height: 1.25; }
+.peek .meta, .peek .form { display: block; }
+.peek .meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.peek .meta .swatch { margin-inline-start: 6px; }
+.peek .form { font-size: 28px; overflow-wrap: anywhere; }
 .said { display: flex; align-items: center; gap: 14px; }
 .meta { font-size: 16px; }
 .swatch { display: inline-block; width: 14px; height: 14px; border: 1.5px solid var(--ink); vertical-align: -1px; margin-inline-end: 6px; }
@@ -234,6 +241,7 @@ blockquote p { font: 400 clamp(32px, 5vw, 56px)/1.1 var(--form); max-width: none
 }
 @media (min-width: 1000px) {
   .hero { grid-template-columns: minmax(0, 1fr) 320px; }
+  .peek { display: none; }
   .lead { grid-column: 1 / -1; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 40px; align-items: end; }
   .life { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
   #board { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
