@@ -85,7 +85,8 @@
 
   const headline = () => {
     const g = state.gen, n = T.langsAt(world, g).size, y = year(g).toLocaleString('en-US');
-    $('headline').textContent = g === 0 ? 'One boat, one bay, one language.' : n === 1 ? `${y} years after the landing, the island still speaks one language.` : `One language came ashore. ${y} years later there are ${count(n)}.`;
+    const said = g === 0 ? ['One boat, one bay,', 'one language.'] : n === 1 ? [`${y} years after the landing,`, 'the island still speaks one language.'] : ['One language came ashore.', `${y} years later there are ${count(n)}.`];
+    $('headline').innerHTML = said.map((s) => `<span>${s}</span>`).join(' ');
   };
 
   const story = (e, m) => {
