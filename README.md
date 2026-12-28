@@ -12,9 +12,7 @@ None of the words on the map are written by hand. The page makes an island from 
 
 On island 674 the first settlers called the sun *haspake*. Here is what their descendants say:
 
-| Inokic | Ekhalman | Ireman | Awkekhish | Kemesian | Inran | Thokhethic | Felikhese | Thaygernish |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| ashpëg | aspakh | ospakh | awspëkh | haspag | hospaghe | awspëkh | haspach | haspëg |
+**ashpëg** in Inokic, **aspakh** in Ekhalman, **ospakh** in Ireman, **awspëkh** in Awkekhish and in Thokhethic, **haspag** in Kemesian, **hospaghe** in Inran, **haspach** in Felikhese, **haspëg** in Thaygernish.
 
 The site shows every step in between, with the year and a real language that did the same.
 
