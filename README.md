@@ -4,7 +4,7 @@
 
 One boat, one invented language, one empty island. Come back 2,000 years later, and people on the two sides of a mountain no longer understand each other.
 
-[![A map of the island in the year 2000, where villages show their own word for "sun"](docs/island.png)](http://islandoftongues.com)
+[![2,000 years on island 674: one language spreads from the landing bay and splits into nine, while the word for "sun" changes in every village](docs/island.gif)](http://islandoftongues.com)
 
 None of the words on the map are written by hand. The page makes an island from a number, lets one language spread over it, and puts that language through the kinds of change that real ones went through, the ones that separate Latin *pater* from English *father* and Latin *filius* from Spanish *hijo*. A change starts in one village and travels to its neighbours. Mountains and water slow it down.
 
