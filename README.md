@@ -39,7 +39,7 @@ The site shows every step in between, with the year and a real language that did
 
 - Press Play and watch languages spread, split and die out.
 - Raise a mountain range or cut a strait. The whole history is worked out again.
-- Type your name and see what 2,000 years do to it.
+- Type your name, see what 2,000 years do to it, and send a friend the picture.
 - Listen to any word, or to one short story in every language of the island.
 - Work backwards: guess the ancient word from its descendants.
 - Compare [island 341](https://islandoftongues.com/#isle-341), which ends up with 23 languages, with [island 365](https://islandoftongues.com/#isle-365), where everybody still speaks one.
@@ -69,4 +69,5 @@ This builds 100 islands and compares every word on the map with the same word re
 | `js/land.js` | Terrain, rivers, villages, travel cost |
 | `js/history.js` | The 2,000 years: spread, replacement, splits, deaths, and word biographies |
 | `js/voice.js` | Speech synthesis |
+| `js/card.js` | The picture of your name on the island |
 | `js/map.js`, `js/tree.js`, `js/game.js`, `js/app.js` | The page |

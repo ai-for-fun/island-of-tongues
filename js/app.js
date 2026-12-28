@@ -279,8 +279,32 @@
       + (bent ? `<p>The sea is ${form(sea[0])} when it speaks and ${form(sea[1])} when it is spoken to. It used to be the same word with an ending; the changes went through both, and came out different.</p>` : ''));
   };
 
+  let cardWait = 0, cardTurn = 0, cardFile = null;
+  const drawCard = (p) => {
+    const turn = ++cardTurn;
+    clearTimeout(cardWait);
+    $('postcard').hidden = !p;
+    $('postcard').classList.add('busy');
+    if (!p) return;
+    cardWait = setTimeout(async () => {
+      const name = state.name.trim(), blob = await T.drawCard(world, name, p, state.seed + (state.strokes.length ? ', reshaped by hand' : ''));
+      if (turn !== cardTurn || !blob) return;
+      cardFile = new File([blob], `island-${state.seed}-name.png`, { type: 'image/png' });
+      URL.revokeObjectURL($('cardpic').src);
+      $('cardpic').src = $('cardsave').href = URL.createObjectURL(cardFile);
+      $('cardpic').alt = `Map of island ${state.seed} with what became of the name ${name} in its languages`;
+      $('cardsave').download = cardFile.name;
+      $('cardsend').hidden = !navigator.canShare?.({ files: [cardFile] });
+      $('postcard').classList.remove('busy');
+    }, 300);
+  };
+  const sendCard = () => {
+    if (cardFile) navigator.share({ files: [cardFile], text: `https://islandoftongues.com/#${encode()}` }).catch(() => {});
+  };
+
   const drawName = () => {
     const p = T.nameToProto(state.name, world.proto);
+    drawCard(p);
     fill($('nameout'), (act) => {
       if (!p) return '<p>Type at least one letter from the Latin, Cyrillic or Greek alphabet.</p>';
       const start = T.trace(world, 0, 0, p)[0].w;
@@ -475,6 +499,7 @@
     $('mode').onchange = (e) => { state.mode = e.target.value; moment(); drawLife(); drawFossils(); drawStory(); drawName(); drawGame(); drawDead(); };
     $('tool').onchange = (e) => { state.tool = e.target.value; view.setTool(state.tool); status(); };
     $('yourname').oninput = (e) => { state.name = e.target.value; drawName(); };
+    $('cardsend').onclick = sendCard;
     $('nameform').onsubmit = (e) => e.preventDefault();
     $('isle').onsubmit = (e) => {
       e.preventDefault();

@@ -124,7 +124,16 @@
       </label>
     </form>
   </div>
-  <div id="nameout"></div>
+  <div class="named">
+    <figure class="card-out" id="postcard" hidden>
+      <img id="cardpic" width="1200" height="1350" alt="">
+      <figcaption>
+        <div class="acts"><button type="button" class="solid" id="cardsend" hidden>Send the picture</button><a class="button" id="cardsave" download>Save the picture</a></div>
+        <p class="meta">It is drawn on this page. Nobody sees your name unless you send it to them.</p>
+      </figcaption>
+    </figure>
+    <div id="nameout"></div>
+  </div>
 </section>
 
 <section class="band deep" id="game">
@@ -178,6 +187,7 @@
 <script src="js/history.js"></script>
 <script src="js/voice.js"></script>
 <script src="js/map.js"></script>
+<script src="js/card.js"></script>
 <script src="js/tree.js"></script>
 <script src="js/game.js"></script>
 <script src="js/app.js"></script>

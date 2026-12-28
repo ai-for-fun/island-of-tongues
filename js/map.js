@@ -31,7 +31,7 @@
 
     const build = () => {
       const css = box.clientWidth || 600, dpr = Math.min(2, globalThis.devicePixelRatio || 1);
-      S = Math.max(5, Math.min(12, Math.round((css * dpr) / W)));
+      S = hooks.scale || Math.max(5, Math.min(12, Math.round((css * dpr) / W)));
       w = W * S; h = H * S;
       canvas.width = w; canvas.height = h;
       img = ctx.createImageData(w, h);
@@ -264,7 +264,7 @@
         for (let v = 0; v < world.N; v++) { const l = world.lang[v][view.gen]; goal.set(l < 0 ? view.theme.empty : colors[l], v * 3); }
         const jump = !now || view.still;
         if (jump) now = goal.slice();
-        labels();
+        if (svg) labels();
         if (jump) { cancelAnimationFrame(raf); raf = 0; paint(); } else if (!raf) raf = requestAnimationFrame(tick);
       },
     };
