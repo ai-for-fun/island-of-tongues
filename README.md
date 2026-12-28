@@ -59,6 +59,10 @@ Open `index.html` in a browser. There is no build step and no server. Only the f
 
 This builds 100 islands and compares every word on the map with the same word rebuilt from the event log. It also checks that the rounds of the game can be solved fairly and that every sound can be spoken.
 
+## Diary
+
+What I did and what I came to think, after each piece of work: [docs/diary.md](docs/diary.md).
+
 ## Where things are
 
 | File | What it does |
