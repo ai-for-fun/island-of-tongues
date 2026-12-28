@@ -99,7 +99,7 @@
     ['ts-to-s', 'Ts wears down to s', 'ts → s', 2.4, 'Old French cent, hundred, began with ts.', map({ ts: 's' })],
     ['sh-to-kh', 'Sh falls back into the throat', 'ʃ ʒ → x', 1.4, 'The x in Don Quixote was sh; French Quichotte still remembers it.', map({ ʃ: 'x', ʒ: 'x' })],
     ['kh-to-h', 'Kh thins to h', 'x → h', 2, 'The h of English hundred was once a rough kh.', map({ x: 'h' })],
-    ['throat-r', 'R moves to the throat', 'r → ʁ', 2, 'The r of Paris, Berlin and Copenhagen crossed borders like a fashion.', map({ r: 'ʁ' })],
+    ['throat-r', 'R moves to the throat', 'r → ʁ', 2, 'French r was once rolled with the tongue, as in Italian; Paris moved it to the throat.', map({ r: 'ʁ' })],
     ['r-drop', 'R after a vowel goes silent', 'r → ∅ / V_', 1.8, 'London car, park.', map({ r: '', ʁ: '' }, coda)],
     ['r-hop', 'R and l trade places with the vowel', 'VrC → rVC', 1.5, 'Old Slavic gord-, town, became Bulgarian grad.',
       (w) => cells(w, (c) => { for (let i = 1; i < c.length - 2; i++) if (isV(c[i].x) && isC(c[i - 1].x) && T.isObs(c[i - 1].x) && !(c[i - 2] && isC(c[i - 2].x)) && ['r', 'l', 'ʁ'].includes(c[i + 1].x) && isC(c[i + 2].x)) { [c[i], c[i + 1]] = [c[i + 1], c[i]]; } })],
