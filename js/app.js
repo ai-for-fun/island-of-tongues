@@ -415,6 +415,7 @@
     drawGame();
     $('seed').value = state.seed;
     $('footseed').textContent = state.seed;
+    $('nvillages').textContent = world.lex.filter((x) => x[G]).length;
   };
   const rebuild = (same = false) => {
     stop();
