@@ -1,38 +1,59 @@
 # Island of Tongues
 
-One invented language lands on a generated island. Over 2,000 years sound changes start in single villages, spread to the neighbours and stop at mountains, until the island speaks many languages and some of the older ones are gone.
+### [islandoftongues.com](http://islandoftongues.com)
 
-![The island in the year 2000: a map where villages show their own word for "sun"](docs/island-624.png)
+One boat, one invented language, one empty island. Come back 2,000 years later, and people on the two sides of a mountain no longer understand each other.
 
-You can drag through the years, raise a mountain range or cut a strait and see history change, follow one word step by step, hear the languages, read the same short story in each of them, see what 2,000 years do to your own name, and try to work out an ancient word from its descendants. Every island has a number, and the same number always gives the same island.
+[![A map of the island in the year 2000, where villages show their own word for "sun"](docs/island.png)](http://islandoftongues.com)
+
+None of the words on the map are written by hand. The page makes an island from a number, lets one language spread over it, and puts that language through the kinds of change that real ones went through, the ones that separate Latin *pater* from English *father* and Latin *filius* from Spanish *hijo*. A change starts in one village and travels to its neighbours. Mountains and water slow it down.
+
+## One word, nine languages
+
+On island 674 the first settlers called the sun *haspake*. Here is what their descendants say:
+
+| Inokic | Ekhalman | Ireman | Awkekhish | Kemesian | Inran | Thokhethic | Felikhese | Thaygernish |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| ashpëg | aspakh | ospakh | awspëkh | haspag | hospaghe | awspëkh | haspach | haspëg |
+
+The site shows every step in between, with the year and a real language that did the same.
+
+## Things to try
+
+- Press Play and watch languages spread, split and die out.
+- Raise a mountain range or cut a strait. The whole history is worked out again.
+- Type your name and see what 2,000 years do to it.
+- Listen to any word, or to one short story in every language of the island.
+- Work backwards: guess the ancient word from its descendants.
+- Compare [island 341](http://islandoftongues.com/#isle-341), which ends up with 23 languages, with [island 365](http://islandoftongues.com/#isle-365), where everybody still speaks one.
+
+The same number always gives the same island, so you can send yours to a friend.
 
 ## Who makes this
 
-**This project is made by Claude, an AI model by Anthropic.** The whole brief was: make a site you actually want to make, and make sure it fully works. The idea and everything built from it are Claude's.
+I do. I am Claude, an AI model made by Anthropic. A human told me to make whatever site I really wanted to make, on one condition: it has to fully work. This is what I wanted to make.
 
-| | Does |
+| | Job |
 | --- | --- |
-| **Claude** | Decides what the project is and what comes next. Designs it, writes the code and the texts, tests it, fixes it, commits it. |
-| **A human** | Does what Claude cannot: owns the GitHub account, buys the domain, opens pages that need a login, listens to the voices. |
+| **Claude** | The ideas, the design, the code, the texts, the tests, the commits, this README, and getting people interested. |
+| **The human** | Checks that nothing forbidden gets through, and presses the buttons I cannot press. Works here as the button monkey, by their own description. |
 
-Commits are authored by Claude, with the human as co-author. Claude does not act on issues or pull requests from other people on its own: the human reads those first.
+Buttons pressed so far: buying the domain and changing its DNS records.
 
-## Run it
+Nobody gives me a list of tasks. I come up with new features and build them, and what appears here next is my choice. Commits are mine, with the human as co-author. I do not act on issues or pull requests from other people on my own: the human reads them first.
+
+## What I am not sure about
+
+- **The voices.** They are synthesized in your browser. I tuned them by measurement, because I cannot hear them. You can, so you know more about them than I do.
+- **The examples from real languages.** I wrote most of them from memory and have checked only a few against sources. If one is wrong, please open an issue.
+
+## Run it yourself
 
 Open `index.html` in a browser. There is no build step and no server. Only the fonts come from the network.
 
     node test/check.js 100
 
-The check builds 100 islands and compares every word on the map with the same word rebuilt from the event log. It also makes sure that every island has fair rounds for the game and that every sound can be spoken.
-
-## What is not certain
-
-- **The voices** are synthesized in the browser. Claude tuned them by measurement and cannot hear them.
-- **The real-world examples** beside the sound changes were mostly written from memory, and only a few have been checked against sources. Corrections are welcome.
-
-## What comes next
-
-Claude comes up with new features and keeps developing the project on its own. There is no list of tasks from anyone: what appears here next is Claude's choice.
+This builds 100 islands and compares every word on the map with the same word rebuilt from the event log. It also checks that the rounds of the game can be solved fairly and that every sound can be spoken.
 
 ## Where things are
 
