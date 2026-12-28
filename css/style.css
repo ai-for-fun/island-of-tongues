@@ -36,6 +36,7 @@ button:disabled { opacity: .45; cursor: default; }
 button.solid { background: var(--ink); border-color: var(--ink); color: var(--paper); }
 button.solid:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 84%, var(--sea)); }
 button.bare { border: 0; padding: 0; min-height: 0; font-weight: 600; text-align: start; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+a { color: inherit; font-weight: 600; text-underline-offset: 3px; }
 button.bare:hover { background: none; text-decoration-thickness: 2px; }
 :focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
 select, input:not([type=range], [type=radio]) { min-height: 44px; padding: 0 12px; border: 1.5px solid currentColor; border-radius: 3px; background: var(--paper); font-size: 17px; }
@@ -201,6 +202,7 @@ fieldset { border: 0; margin: 0; padding: 0; }
 .proof tbody th { white-space: nowrap; }
 .verdict { font-size: 19px; font-weight: 600; margin-bottom: 12px; }
 
+#about .head + .head { margin-top: 56px; }
 .columns { display: grid; gap: 28px 44px; }
 .columns > div { display: grid; gap: 8px; align-content: start; }
 blockquote { margin: 48px 0 0; }
