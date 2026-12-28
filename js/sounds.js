@@ -113,7 +113,7 @@
       at--;
       if (at > 0 && T.isC(w.s[at - 1]) && (at === 1 || (T.son(w.s[at - 1]) < T.son(w.s[at]) && T.isObs(w.s[at - 1])))) at--;
     }
-    return w.s.slice(0, at).join('') + 'ˈ' + w.s.slice(at).join('');
+    return w.s.slice(0, at).join('') + "'" + w.s.slice(at).join('');
   };
   T.write = (w, mode) => (mode === 'ipa' ? T.ipa(w) : T.plain(w.s));
 
