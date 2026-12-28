@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Island of Tongues</title>
+<meta name="claude:search" content="An interactive simulation of how languages change and split. One invented language lands on a generated island and drifts for 2,000 years; the reader drags through time, clicks villages, raises mountains, follows the life of a word, hears synthesized speech, sends a name through the centuries and plays a word reconstruction game. Looks like a coloured dialect atlas on a sea-blue ground. Also: historical linguistics toy, language evolution map, comparative method game.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2386c8cc'/%3E%3Cpath d='M4 20Q7 9 15 8T28 15Q28 25 17 25T4 20Z' fill='%23f0c24b' stroke='%230b2730' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gentium+Plus:ital,wght@0,400;0,700;1,400&family=Sofia+Sans+Condensed:wght@500..800&family=Sofia+Sans:wght@400..700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="band sea top">
+  <a class="brand" href="#" id="home">Island of Tongues</a>
+  <nav class="scroll" aria-label="Sections">
+    <button type="button" data-go="family">Family</button>
+    <button type="button" data-go="word">Words</button>
+    <button type="button" data-go="story">Story</button>
+    <button type="button" data-go="you">Your name</button>
+    <button type="button" data-go="game">Reconstruct</button>
+    <button type="button" data-go="about">About</button>
+  </nav>
+  <form id="isle" novalidate>
+    <label for="seed">Island</label>
+    <input id="seed" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off">
+    <button type="submit">Go</button>
+    <button type="button" id="fresh" class="solid">New island</button>
+  </form>
+</header>
+
+<main>
+<section class="band sea hero" id="island">
+  <div class="lead">
+    <h1 id="headline">One language came ashore.</h1>
+    <p>The island is invented. The way its languages change is not: every shift of sound you meet here has happened to a real language somewhere. Drag through the years, click a village, or raise a mountain and see who stops understanding whom.</p>
+  </div>
+
+  <div class="chart">
+    <div class="tools">
+      <label class="field" for="pickword">Show the word for
+        <select id="pickword"></select>
+      </label>
+      <fieldset class="seg" id="mode">
+        <legend>Spelling</legend>
+        <label><input type="radio" name="mode" id="mode-plain" value="plain" checked><span>Plain</span></label>
+        <label><input type="radio" name="mode" id="mode-ipa" value="ipa"><span>Phonetic</span></label>
+      </fieldset>
+      <fieldset class="seg" id="tool">
+        <legend>On the map</legend>
+        <label><input type="radio" name="tool" id="tool-look" value="look" checked><span>Look around</span></label>
+        <label><input type="radio" name="tool" id="tool-raise" value="raise"><span>Raise mountains</span></label>
+        <label><input type="radio" name="tool" id="tool-flood" value="flood"><span>Cut a strait</span></label>
+      </fieldset>
+    </div>
+    <div class="map" id="map" data-tool="look"><canvas aria-hidden="true"></canvas><svg role="img" aria-label="Map of the island: the chosen word as each village says it, coloured by language"></svg></div>
+    <p class="status" id="status" role="status"></p>
+    <div class="time">
+      <button type="button" id="play" class="solid">Play</button>
+      <div class="track">
+        <div class="marks" id="marks" aria-hidden="true"></div>
+        <input type="range" id="year" min="0" max="80" step="1" value="80" aria-label="Year">
+        <div class="ticks" aria-hidden="true"><span>Landing</span><span>500</span><span>1000</span><span>1500</span><span>2000</span></div>
+      </div>
+      <output id="yearout" for="year">Year 2000</output>
+    </div>
+    <div class="wave" id="wave" hidden></div>
+  </div>
+
+  <aside class="legend" id="panel" aria-label="Selected village"></aside>
+</section>
+
+<section class="band deep" id="family">
+  <div class="head">
+    <h2>They were all once the same language</h2>
+    <p>Each stream is a language, as wide as the number of villages that speak it. A stream forks when neighbours stop understanding each other. A cross marks the year the last village gave its language up. Click a stream to find it on the map.</p>
+  </div>
+  <div class="scroll"><svg id="tree" role="img" aria-label="Family tree of the island's languages over 2,000 years"></svg></div>
+  <div id="dead"></div>
+</section>
+
+<section class="band paper" id="word">
+  <div class="head">
+    <h2>The life of a word</h2>
+    <div class="pickers">
+      <label class="field" for="lifeword">The word for <select id="lifeword"></select></label>
+      <label class="field" for="lifeplace">as said in <select id="lifeplace"></select></label>
+    </div>
+  </div>
+  <div class="life" id="life"></div>
+  <div id="fossils"></div>
+</section>
+
+<section class="band tint" id="story">
+  <div class="head">
+    <h2>One story, told across the island</h2>
+    <p>Four sentences the first settlers might have told, carried through every change since. Pick a language.</p>
+  </div>
+  <div class="chips" id="tellers"></div>
+  <div class="tale" id="tale"></div>
+</section>
+
+<section class="band sea" id="you">
+  <div class="head">
+    <h2>Leave your name on the beach</h2>
+    <p>Suppose you came with the first boat and people kept saying your name. This is what is left of it in the year 2000.</p>
+    <form id="nameform">
+      <label class="field" for="yourname">Your name, or any word in Latin, Cyrillic or Greek letters
+        <input id="yourname" maxlength="24" autocomplete="off" spellcheck="false">
+      </label>
+    </form>
+  </div>
+  <div id="nameout"></div>
+</section>
+
+<section class="band deep" id="game">
+  <div class="head">
+    <h2>Work backwards</h2>
+    <p>Nobody wrote the first language down. Linguists recover such languages by comparing the descendants: if one village has <i>p</i> where the others have <i>f</i> and <i>h</i>, the oldest sound was probably <i>p</i>, because <i>p</i> wears down into <i>f</i> and <i>h</i> and almost never the other way. Find the one ancestor that could have become all of these words.</p>
+  </div>
+  <div id="board"></div>
+</section>
+
+<section class="band paper" id="about">
+  <div class="head">
+    <h2>What is real here</h2>
+  </div>
+  <div class="columns">
+    <div>
+      <h3>The changes are real</h3>
+      <p>The island draws on <span id="nrules">60</span> sound changes. Each one is known from real languages, and its real case is printed beside it. A change starts in one village and spreads to the neighbours who talk to it most. It hits every word that has the right sound in the right place, which is why descendants match each other so regularly.</p>
+    </div>
+    <div>
+      <h3>The replacements have a real model</h3>
+      <p>In Gascony, Latin <i>gallus</i>, rooster, and <i>cattus</i>, cat, should both have come out as <i>gat</i>. Jules Gilliéron, who mapped the dialects of France in the early 1900s, argued that this is why people there renamed the rooster. He told a similar story about Latin <i>apis</i>, bee: worn down to almost nothing in the north, it gave way to longer names such as <i>mouche à miel</i>, honey fly. Later scholars have disputed his details. The island takes him at his word: here words that collide or wear out are replaced.</p>
+    </div>
+    <div>
+      <h3>The rest is simplified</h3>
+      <p>The island has 42 villages, <span id="nwords">70</span> words and four endings. It has no writing, no wars, no second boat and no children correcting their parents. Chance decides who copies whom; mountains and open water make copying rarer. Every name and word is computed on this page from the island’s number, so the same number always gives the same history. Nothing you type is sent anywhere.</p>
+    </div>
+  </div>
+  <blockquote>
+    <p>Language is fossil poetry.</p>
+    <footer>Ralph Waldo Emerson, The Poet, 1844</footer>
+  </blockquote>
+</section>
+</main>
+
+<footer class="band sea end">
+  <p>Island <b id="footseed"></b>. To send someone this island, mountains included, send the address of this page.</p>
+  <button type="button" data-go="island">Back to the map</button>
+</footer>
+
+<script src="js/sounds.js"></script>
+<script src="js/rules.js"></script>
+<script src="js/lexicon.js"></script>
+<script src="js/land.js"></script>
+<script src="js/history.js"></script>
+<script src="js/voice.js"></script>
+<script src="js/map.js"></script>
+<script src="js/tree.js"></script>
+<script src="js/game.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

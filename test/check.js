@@ -1,0 +1,71 @@
+const assert = require('assert');
+const T = require('./load.js')('sounds', 'rules', 'lexicon', 'land', 'history', 'voice', 'game');
+const N = +process.argv[2] || 100;
+const seen = new Set();
+const ends = [];
+const barren = new Set();
+let steps = 0, slow = 0, rounds = 0;
+
+for (let n = 1; n <= N; n++) {
+  const seed = 'isle-' + n * 37;
+  const edits = n % 4 ? [] : [[50, 30, 1], [54, 36, 1], [58, 42, 1], [62, 48, 1], [90, 50, -1]];
+  const t = performance.now();
+  const w = T.makeWorld(seed, edits);
+  slow = Math.max(slow, performance.now() - t);
+  const word = (x) => x.s.join('.') + '/' + x.k;
+
+  for (const v of w.lex.keys()) for (const g of [10, 37, 60, 80]) {
+    if (!w.lex[v][g]) { assert(w.founded[v] < 0 || w.founded[v] > g, 'unsettled village without a reason'); continue; }
+    for (let m = 0; m < w.BASE; m++) {
+      const f = w.lex[v][g][m];
+      f.s.forEach((x) => seen.add(x));
+      assert(f.s.some(T.isV) && T.isV(f.s[f.k]), `${seed}: word without a stressed vowel`);
+      if (m % 7 === v % 7 && w.founded[v] < g) {
+        assert.equal(word(T.wordTrace(w, v, g, m).at(-1).w), word(f), `${seed}: map and biography disagree at ${v}, ${g}, ${T.MEANINGS[m].id}`);
+        steps++;
+      }
+    }
+    assert.equal(word(T.nameTrace(w, v, g).at(-1).w), word(w.names[v][g]), `${seed}: village name ${v} at ${g}`);
+    for (const x of w.names[v][g].s) seen.add(x);
+  }
+  for (const g of [0, 20, 40, 60, 80]) {
+    const map = [...T.langsAt(w, g).keys()].sort((a, b) => a - b);
+    const tree = w.langs.filter((l) => l.born <= g && (l.died < 0 || l.died > g)).map((l) => l.id);
+    assert.deepEqual(map, tree, `${seed}: languages on the map and in the tree at ${g}`);
+  }
+  for (const l of w.langs) if (l.died > 0) assert(l.last, 'dead language without its last words');
+  assert.equal(new Set(w.langs.map((l) => l.name)).size, w.langs.length, 'two languages share a name');
+  ends.push(T.langsAt(w, 80).size);
+  for (let r = 0; r < 4; r++) {
+    const round = T.makeRound(w, r);
+    if (!round) { barren.add(seed); continue; }
+    rounds++;
+    assert(round.sources.length >= 3 && round.helpers.length >= 1, `${seed}: round ${r} has too little evidence`);
+    assert(T.judge(round.proto, round.proto).every((x) => x === 'right'));
+    round.sources.forEach(({ v }) => assert.equal(word(T.trace(w, v, 80, w.proto.words[round.m]).at(-1).w), word(w.lex[v][80][round.m]), 'descendant does not follow from the ancestor'));
+  }
+}
+
+const again = (s) => { const w = T.makeWorld(s); return JSON.stringify([w.lex.map((x) => x[80] && x[80].map((q) => q.s.join(''))), w.langs.map((l) => l.name)]); };
+assert.equal(again('isle-7'), again('isle-7'), 'same number, different island');
+assert.notEqual(again('isle-7'), again('isle-8'));
+
+const w = T.makeWorld('isle-5');
+for (const name of ['Александр', 'Мария', 'John', 'Zoë', 'Łukasz', 'Нгуен', 'Ελένη', 'Щукин', 'Xi', 'Jo', 'Йосип', 'Christopher']) {
+  const p = T.nameToProto(name, w.proto);
+  assert(p && p.s.every((x) => w.proto.cons.includes(x) || w.proto.vows.includes(x)), name);
+  assert(p.s.some(T.isV));
+}
+for (const junk of ['', '   ', '123', '山']) assert.equal(T.nameToProto(junk, w.proto), null);
+
+for (const x of [...T.CONS, ...T.VOWS]) {
+  const d = T.speak(T.isV(x) ? T.word(['t', x, 't', 'a'], 1) : T.word(['a', x, 'a'], 0));
+  const loud = Math.sqrt(d.reduce((a, q) => a + q * q, 0) / d.length);
+  assert(d.every(Number.isFinite) && loud > 0.03, 'silent or broken sound ' + x);
+}
+const missing = [...T.CONS, ...T.VOWS].filter((x) => !seen.has(x));
+ends.sort((a, b) => a - b);
+console.log(`${N} islands, ${steps} biographies agree with the map`);
+console.log(`languages alive at the end: min ${ends[0]}, median ${ends[N >> 1]}, max ${ends[N - 1]}`);
+console.log(`slowest island ${slow.toFixed(0)} ms; sounds never met: ${missing.join(' ') || 'none'}`);
+console.log(`${rounds} reconstruction rounds are fair; islands without one: ${[...barren].join(' ') || 'none'}`);
