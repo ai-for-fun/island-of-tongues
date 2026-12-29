@@ -335,20 +335,26 @@
       + (bent ? `<p>The sea is ${form(sea[0])} when it speaks and ${form(sea[1])} when it is spoken to. It used to be the same word with an ending; the changes went through both, and came out different.</p>` : ''));
   };
 
-  let cardWait = 0, cardTurn = 0, cardFile = null;
+  const LOOKS = { stone: 'Stone', clay: 'Clay', leaf: 'Palm leaf', brush: 'Brush', pen: 'Pen' };
+  let cardWait = 0, cardTurn = 0, cardFile = null, cardLook = '';
   const drawCard = (p) => {
     const turn = ++cardTurn;
     clearTimeout(cardWait);
     $('postcard').hidden = !p;
     $('postcard').classList.add('busy');
     if (!p) return;
+    const writers = Object.keys(LOOKS).map((h) => [h, living().find((l) => T.handOf(world, l) === h)]).filter(([, l]) => l !== undefined);
+    const l = writers.find(([h]) => h === cardLook)?.[1];
+    fill($('cardlook'), (act) => [['', 'Map'], ...writers.map(([h]) => [h, LOOKS[h]])].map(([h, text]) => `<button type="button" ${h ? `data-hand="${h}"` : ''} aria-pressed="${l === undefined ? !h : h === cardLook}" ${act(() => { cardLook = h; drawCard(p); $('cardlook').querySelector('[aria-pressed=true]').focus({ preventScroll: true }); })}>${text}</button>`).join(''));
     cardWait = setTimeout(async () => {
-      const name = state.name.trim(), blob = await T.drawCard(world, name, p, state.seed + (state.strokes.length ? ', reshaped by hand' : ''));
+      const name = state.name.trim(), seed = state.seed + (state.strokes.length ? ', reshaped by hand' : '');
+      const blob = await (l === undefined ? T.drawCard(world, name, p, seed) : T.drawLetters(world, name, p, seed, l, place(T.seatOf(world, l))));
       if (turn !== cardTurn || !blob) return;
-      cardFile = new File([blob], `island-${state.seed}-name.png`, { type: 'image/png' });
+      cardFile = new File([blob], `island-${state.seed}-${l === undefined ? 'name' : 'letters'}.png`, { type: 'image/png' });
       URL.revokeObjectURL($('cardpic').src);
       $('cardpic').src = $('cardsave').href = URL.createObjectURL(cardFile);
-      $('cardpic').alt = `Map of island ${state.seed} with what became of the name ${name} in its languages`;
+      $('cardpic').alt = l === undefined ? `Map of island ${state.seed} with what became of the name ${name} in its languages`
+        : `The name ${name} in the letters of ${langName(l)}. The letters were once pictures: ${T.spellOut(world, T.trace(world, T.seatOf(world, l), G, p).at(-1).w).map((e) => e.id).join(', ')}`;
       $('cardsave').download = cardFile.name;
       $('cardsend').hidden = !navigator.canShare?.({ files: [cardFile] });
       $('postcard').classList.remove('busy');

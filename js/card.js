@@ -28,27 +28,128 @@
     return [...first, ...more];
   };
 
-  T.drawCard = async (world, name, proto, seed) => {
+  const fit = (c, text, size, font, wide) => {
+    c.font = font(size);
+    const w = c.measureText(text).width;
+    if (w > wide) c.font = font(Math.floor((size * wide) / w));
+  };
+  const sheet = async (name, color, ink) => {
     const title = cap(name.trim().replace(/\s+/g, ' '));
     const fonts = [`800 100px ${HEAD}`, `600 34px ${TEXT}`, `700 40px ${FORM}`].map((f) => document.fonts?.load(f, title + 'aëšŋ'));
     await Promise.race([Promise.allSettled(fonts), new Promise((r) => { setTimeout(r, 1500); })]);
-
     const canvas = document.createElement('canvas');
     canvas.width = WIDE; canvas.height = TALL;
     const c = canvas.getContext('2d');
-    c.fillStyle = `rgb(${theme.sea[2]})`;
+    c.fillStyle = color;
     c.fillRect(0, 0, WIDE, TALL);
+    return { canvas, c, heading: () => {
+      c.fillStyle = ink;
+      fit(c, title, 168, (s) => `800 ${s}px ${HEAD}`, WIDE - EDGE * 2);
+      c.fillText(title, EDGE, 186);
+    } };
+  };
+  const finish = (canvas, c, seed) => {
+    c.fillStyle = INK;
+    c.fillRect(0, TALL - 218, WIDE, 218);
+    c.fillStyle = '#e8f4f1';
+    c.textAlign = 'left';
+    c.font = `800 76px ${HEAD}`;
+    c.fillText('What would yours become?', EDGE, TALL - 122);
+    c.font = `600 38px ${TEXT}`;
+    c.fillText('islandoftongues.com', EDGE, TALL - 56);
+    c.textAlign = 'right';
+    c.fillText(`Island ${seed}`, WIDE - EDGE, TALL - 56);
+    return new Promise((done) => { canvas.toBlob(done, 'image/png'); });
+  };
+
+  const SHEETS = {
+    stone: { ground: '#b4b9b4', mark: '#2c3638', act: 'and cut it into stone like this:' },
+    clay: { ground: '#c98f62', mark: '#45220f', act: 'and press it into clay like this:' },
+    leaf: { ground: '#cdbb62', mark: '#33260c', act: 'and scratch it into a palm leaf like this:' },
+    brush: { ground: '#f5f1e6', mark: '#14181b', act: 'and paint it with a brush like this:' },
+    pen: { ground: '#eccfc0', mark: '#4b1a2a', act: 'and write it with a pen like this:' },
+  };
+  const grain = (c, hand, r) => {
+    const many = { stone: 5200, clay: 1500, leaf: 90, brush: 700, pen: 700 }[hand];
+    for (let i = 0; i < many; i++) {
+      c.fillStyle = c.strokeStyle = r() < 0.5 ? 'rgba(255, 255, 255, .16)' : 'rgba(30, 20, 10, .09)';
+      const x = r() * WIDE, y = r() * TALL;
+      if (hand === 'leaf') {
+        c.lineWidth = 1 + r() * 5;
+        c.beginPath();
+        c.moveTo(0, y);
+        c.quadraticCurveTo(WIDE / 2, y + 26, WIDE, y);
+        c.stroke();
+      } else if (hand === 'stone' || hand === 'clay') {
+        c.beginPath();
+        c.ellipse(x, y, 1 + r() * 4, 1 + r() * 2.4, r() * 3, 0, 7);
+        c.fill();
+      } else c.fillRect(x, y, 4 + r() * 26, 1);
+    }
+  };
+  const inkOn = (c, svg, color) => {
+    c.fillStyle = c.strokeStyle = color;
+    for (const [tag] of svg.matchAll(/<path[^>]*>/g)) {
+      const say = (k) => tag.match(new RegExp(`(?:^|\\s)${k}="([^"]*)"`))?.[1], p = new Path2D(say('d'));
+      if (say('fill') !== 'none') c.fill(p);
+      if (!say('stroke')) continue;
+      c.lineWidth = +say('stroke-width');
+      c.lineCap = say('stroke-linecap') || 'butt';
+      c.lineJoin = say('stroke-linejoin') || 'miter';
+      c.miterLimit = +say('stroke-miterlimit') || 4;
+      c.stroke(p);
+    }
+  };
+  const once = (id) => (['water', 'fire', 'rain', 'bread'].includes(id) ? id : `${['sun', 'moon'].includes(id) ? 'the' : /^[aeiou]/.test(id) ? 'an' : 'a'} ${id}`);
+
+  T.drawLetters = async (world, name, proto, seed, l, where) => {
+    const hand = T.handOf(world, l), { ground: color, mark, act } = SHEETS[hand], v = T.seatOf(world, l);
+    const { canvas, c, heading } = await sheet(name, color, mark);
+    grain(c, hand, T.rng(world.seed, 'grain', hand));
+    heading();
+    const w = T.trace(world, v, T.GEN, proto).at(-1).w, signs = T.spellOut(world, w);
+    const line = `In ${where} they now say ${cap(T.plain(w.s))}`;
+    fit(c, line, 46, (s) => `600 ${s}px ${TEXT}`, WIDE - EDGE * 2);
+    c.fillText(line, EDGE, 256);
+    c.font = `600 46px ${TEXT}`;
+    c.fillText(act, EDGE, 314);
+
+    const wide = WIDE - EDGE * 2, top = 350, high = TALL - 218 - 34 - top, head = signs.some((e) => e.dot) ? 0.2 : 0.02, tall = head + 1.42;
+    const cell = (k) => Math.min(wide / k, high / Math.ceil(signs.length / k) / tall, 420);
+    const cols = signs.map((e, i) => i + 1).sort((a, b) => cell(b) - cell(a) || a - b)[0], a = cell(cols), rows = Math.ceil(signs.length / cols);
+    const step = Math.min(wide / cols, a * 1.25), down = top + (high - rows * a * tall) / 2;
+    signs.forEach((e, i) => {
+      const x = EDGE + (i % cols) * step, y = down + Math.floor(i / cols) * a * tall, film = T.letterFilm(world, l, e.id);
+      const ink = (g, size, px, py, dot) => {
+        const put = (shift, paint) => {
+          c.save();
+          c.translate(px + shift, py + shift);
+          c.scale(size / 100, size / 100);
+          inkOn(c, T.inkSign(film, hand, g), paint);
+          if (dot) { c.beginPath(); c.arc(50, -13, 7, 0, 7); c.fill(); }
+          c.restore();
+        };
+        if (g && (hand === 'stone' || hand === 'clay')) put(size * 0.018, 'rgba(255, 255, 255, .5)');
+        put(0, mark);
+      };
+      ink(T.COPIES, a * 0.86, x, y + a * head, e.dot);
+      const foot = y + a * (head + 0.98), text = x + a * 0.36;
+      ink(0, a * 0.28, x, foot, false);
+      const size = Math.min(46, a * 0.17), lines = [`${T.plainOf(e.as)}, once`, once(e.id)];
+      lines.forEach((s, n) => {
+        fit(c, s, size, (q) => `600 ${q}px ${TEXT}`, a * 0.6);
+        c.fillStyle = mark;
+        c.fillText(s, text, foot + size * (0.85 + n * 1.12));
+      });
+    });
+    return finish(canvas, c, seed);
+  };
+
+  T.drawCard = async (world, name, proto, seed) => {
+    const { canvas, c, heading } = await sheet(name, `rgb(${theme.sea[2]})`, INK);
     const map = ground(world), left = (WIDE - map.width) / 2;
     c.drawImage(map, left, TOP);
-
-    const fit = (text, size, font, wide) => {
-      c.font = font(size);
-      const w = c.measureText(text).width;
-      if (w > wide) c.font = font(Math.floor((size * wide) / w));
-    };
-    c.fillStyle = INK;
-    fit(title, 168, (s) => `800 ${s}px ${HEAD}`, WIDE - EDGE * 2);
-    c.fillText(title, EDGE, 186);
+    heading();
     c.font = `600 42px ${TEXT}`;
     c.fillText('and what 2,000 years on an island did to the name', EDGE, 252);
 
@@ -95,14 +196,6 @@
       for (const d of ['M-15 3H15L10 11H-10Z', 'M-1 0V-19L-12 0Z', 'M2 0V-15L11 0Z']) c.fill(new Path2D(d));
       c.restore();
     }
-    c.fillRect(0, TALL - 218, WIDE, 218);
-    c.fillStyle = '#e8f4f1';
-    c.font = `800 76px ${HEAD}`;
-    c.fillText('What would yours become?', EDGE, TALL - 122);
-    c.font = `600 38px ${TEXT}`;
-    c.fillText('islandoftongues.com', EDGE, TALL - 56);
-    c.textAlign = 'right';
-    c.fillText(`Island ${seed}`, WIDE - EDGE, TALL - 56);
-    return new Promise((done) => { canvas.toBlob(done, 'image/png'); });
+    return finish(canvas, c, seed);
   };
 })();

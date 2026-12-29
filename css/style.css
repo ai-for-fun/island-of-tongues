@@ -226,6 +226,9 @@ button.written:hover:not(:disabled) { background: var(--ground); box-shadow: 0 0
 .named { display: grid; gap: 28px 48px; align-items: start; }
 .card-out { margin: 0; display: grid; gap: 12px; max-width: 440px; }
 .card-out img { display: block; width: 100%; height: auto; aspect-ratio: 1200 / 1350; border: 1.5px solid var(--ink); background: var(--shoal); }
+.card-out .chips { margin: 0; }
+.card-out .chips [data-hand] { background: var(--ground); color: var(--mark); border-color: var(--ink); }
+.card-out .chips [aria-pressed=true] { box-shadow: 0 0 0 3px var(--red); }
 .card-out.busy .acts { opacity: .45; pointer-events: none; }
 .card-out figcaption { display: grid; gap: 10px; }
 a.button { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1.5px solid currentColor; border-radius: 3px; text-decoration: none; }

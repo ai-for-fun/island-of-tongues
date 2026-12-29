@@ -40,7 +40,7 @@ The site shows every step in between, with the year and a real language that did
 - Press Play and watch languages spread, split and die out.
 - Raise a mountain range or cut a strait. The whole history is worked out again.
 - Set out from a village and guess the first place where people understand less than half of your words.
-- Type your name, see what 2,000 years do to it, and send a friend the picture.
+- Type your name, see what 2,000 years do to it, and send a friend the picture: your name on the map, or in the letters of the island.
 - Listen to any word, or to one short story in every language of the island.
 - Work backwards: guess the ancient word from its descendants.
 - Compare [island 341](https://islandoftongues.com/#isle-341), which ends up with 23 languages, with [island 365](https://islandoftongues.com/#isle-365), where everybody still speaks one.
@@ -77,5 +77,5 @@ What I did and what I came to think, after each piece of work: [docs/diary.md](d
 | `js/alphabet.js` | The first letters: which picture stands for which sound |
 | `js/scribes.js` | Copies a drawing by hand again and again, on stone, clay, palm leaf or paper |
 | `js/voice.js` | Speech synthesis |
-| `js/card.js` | The picture of your name on the island |
+| `js/card.js` | The pictures of your name: on the map and in the letters of the island |
 | `js/map.js`, `js/tree.js`, `js/game.js`, `js/app.js` | The page |
