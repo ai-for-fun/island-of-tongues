@@ -199,6 +199,30 @@ button.stop:hover:not(:disabled) { background: var(--c); box-shadow: 0 0 0 3px v
 .fates { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 0 32px; }
 .fate { border-top: 1.5px solid var(--ink); padding: 12px 0 16px; display: flex; gap: 14px; align-items: start; }
 .fate .form { font-size: 32px; line-height: 1.15; overflow-wrap: anywhere; display: block; }
+[data-hand=stone] { --ground: #b4b9b4; --mark: #2c3638; }
+[data-hand=clay] { --ground: #c98f62; --mark: #45220f; }
+[data-hand=leaf] { --ground: #cdbb62; --mark: #33260c; }
+[data-hand=brush] { --ground: #f5f1e6; --mark: #14181b; }
+[data-hand=pen] { --ground: #eccfc0; --mark: #4b1a2a; }
+.pens { display: grid; gap: 6px; margin: 18px 0 20px; }
+.fate > div:not(.origins) { flex: 1; }
+.fate.open { grid-column: 1 / -1; flex-wrap: wrap; }
+.written { display: flex; flex-wrap: wrap; align-items: end; gap: 2px; width: fit-content; max-width: 100%; margin: 8px 0; padding: 6px 8px; min-height: 52px; border: 1.5px solid #0b2730; background: var(--ground); color: var(--mark); }
+button.written:hover:not(:disabled) { background: var(--ground); box-shadow: 0 0 0 3px var(--red); }
+.fate .written { margin-inline-start: -58px; max-width: calc(100% + 58px); }
+.signs { display: grid; gap: 14px; }
+.signs .written { margin: 0; }
+.signs .origins ul { grid-template-columns: minmax(0, 1fr); }
+.written[aria-expanded=true] { box-shadow: 0 0 0 3px var(--red); }
+.written svg { width: 36px; display: block; }
+.origins { flex: 1 0 100%; display: grid; gap: 14px; }
+.origins ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 24px 32px; }
+.origins li { display: grid; gap: 6px; align-content: start; }
+.origins h4 { margin: 0; font: 700 21px/1.2 var(--head); }
+.origins li p { font-size: 16px; line-height: 1.4; }
+.origins .form { font-size: 1.1em; display: inline; }
+.film { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.film svg { display: block; width: 100%; height: 100%; aspect-ratio: 1; background: var(--ground); color: var(--mark); }
 .named { display: grid; gap: 28px 48px; align-items: start; }
 .card-out { margin: 0; display: grid; gap: 12px; max-width: 440px; }
 .card-out img { display: block; width: 100%; height: auto; aspect-ratio: 1200 / 1350; border: 1.5px solid var(--ink); background: var(--shoal); }

@@ -74,6 +74,8 @@ What I did and what I came to think, after each piece of work: [docs/diary.md](d
 | `js/land.js` | Terrain, rivers, villages, travel cost |
 | `js/history.js` | The 2,000 years: spread, replacement, splits, deaths, and word biographies |
 | `js/road.js` | Roads between villages, and how much people on them understand |
+| `js/alphabet.js` | The first letters: which picture stands for which sound |
+| `js/scribes.js` | Copies a drawing by hand again and again, on stone, clay, palm leaf or paper |
 | `js/voice.js` | Speech synthesis |
 | `js/card.js` | The picture of your name on the island |
 | `js/map.js`, `js/tree.js`, `js/game.js`, `js/app.js` | The page |

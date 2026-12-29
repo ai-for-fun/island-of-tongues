@@ -121,6 +121,7 @@
           <p class="meta">${renamed ? `Founded as <i>${start}</i>, ` : 'The name means '}“${world.toponym[v].map(word).join(' ')}”${renamed ? `, in year ${year(f)}` : ''}${from >= 0 ? ` by people from ${place(from, g)}` : ', where the first boat landed'}.</p>
         </div>
         <div class="said">${ear(act, () => [{ w, voice: voice(v) }], 'Listen')}<div>“${word(m)}”<br>${form(w, 'big')}</div></div>
+        <div class="signs">${g < T.LETTERS_FROM ? `<p class="meta">Nobody on the island can write yet.</p>` : `${written(l, v, w, g, T.spellOut(world, w).map((e) => inked(l, e, g)).join(''), act, `The word for ${word(m)}`)}<p class="meta">The same word in their letters. Touch them to see the pictures they come from.</p>`}</div>
         <p class="meta">${swatch(l)}<b>${langName(l)}</b>, spoken in ${plural(members(l, g), 'village')}. <button type="button" class="bare" ${act(() => { go('word'); })}>How this word came about</button></p>
         <div><h3>Last changes here</h3>${recent.length ? `<ul class="news">${recent.map((e) => `<li><time>${year(e.gen)}</time><span>${line(e)}</span></li>`).join('')}</ul>` : '<p class="meta">Nothing has changed yet.</p>'}</div>${news}`;
     });
@@ -364,12 +365,50 @@
       if (!p) return '<p>Type at least one letter from the Latin, Cyrillic or Greek alphabet.</p>';
       const start = T.trace(world, 0, 0, p)[0].w;
       return `<div class="said first">${ear(act, () => [{ w: start, voice: voice(0) }], 'Listen')}<p>The first settlers fitted it to the sounds they had: ${form(start)}.</p></div>
+        <div class="pens"><h3>They also learned to write it</h3><p>In the year 500 people in ${place(0, T.LETTERS_FROM)} drew the first letters. Each was the picture of a thing that had the sound in its name. Since then scribes have copied them by hand, each copy from the copy before. Touch the letters to see what they once were.</p></div>
         <div class="fates">${living().map((l) => {
           const v = T.seatOf(world, l), t = T.trace(world, v, G, p), w = t.at(-1).w;
           return `<div class="fate">${ear(act, () => [{ w, voice: voice(v) }], `Listen in ${langName(l)}`)}<div>${form(w)}${swatch(l)}${langName(l)}
+            ${written(l, v, w, G, w.s.map(() => '<svg viewBox="0 0 1 1"></svg>').join(''), act, 'The name')}
             <details><summary>${plural(t.length - 1, 'change')}</summary><ul class="news">${t.slice(1).map((s) => `<li><time>${year(s.gen)}</time><span>${form(s.w)}, ${T.ruleById[s.why.rule].name.toLowerCase()}</span></li>`).join('')}</ul></details></div></div>`;
         }).join('')}</div>`;
     });
+    writeName(p);
+  };
+
+  const inked = (l, e, g, dot = e.dot) => T.letterSvg(T.letterFilm(world, l, e.id), T.handOf(world, l), Math.round(((g - T.LETTERS_FROM) * T.COPIES) / (G - T.LETTERS_FROM)), dot);
+  const written = (l, v, w, g, inside, act, what) => `<button type="button" class="written" data-hand="${T.handOf(world, l)}" aria-expanded="false" aria-label="${what} in the letters of ${langName(l)}. Show what the letters once were" ${act((b) => showOrigins(b, l, v, w, g))}>${inside}</button>`;
+  let writeWait = 0;
+  const writeName = (p) => {
+    clearTimeout(writeWait);
+    if (!p) return;
+    const buttons = [...$('nameout').querySelectorAll('.written')], list = living();
+    const next = (i) => {
+      if (i >= list.length) return;
+      const l = list[i], w = T.trace(world, T.seatOf(world, l), G, p).at(-1).w;
+      buttons[i].innerHTML = T.spellOut(world, w).map((e) => inked(l, e, G)).join('');
+      writeWait = setTimeout(next, 0, i + 1);
+    };
+    writeWait = setTimeout(next, 200, 0);
+  };
+  const MADE = { stone: 'Cut into stone with a chisel.', clay: 'Pressed into clay with a reed.', leaf: 'Scratched into a palm leaf with a needle.', brush: 'Painted with a soft brush.', pen: 'Written fast with a pen.' };
+  const showOrigins = (b, l, v, w, g) => {
+    const host = b.closest('.fate, .signs'), open = b.getAttribute('aria-expanded') === 'true';
+    document.querySelectorAll('.origins').forEach((o) => { o.parentNode.classList.remove('open'); o.remove(); });
+    document.querySelectorAll('.written').forEach((o) => o.setAttribute('aria-expanded', 'false'));
+    if (open) return;
+    const from = T.LETTERS_FROM, first = place(0, from), seen = new Set();
+    const stops = [...new Set([0, 1, 2, 3].map((k) => Math.round(from + ((g - from) * k) / 3)))];
+    const rows = T.spellOut(world, w).filter((e) => !seen.has(e.as) && seen.add(e.as)).map((e) => {
+      const now = world.lex[v][g][T.M[e.id]], old = letter(e.sound), as = letter(e.as);
+      const why = e.first ? `Its first sound was <i>${old}</i>, so the picture came to stand for <i>${old}</i>.` : `It had the sound <i>${old}</i> in it, and nobody found a better picture.`;
+      const dot = e.dot ? ` ${e.known ? `There was no picture left for the sound <i>${as}</i>` : `Nobody in ${first} had the sound <i>${as}</i> then`}, so it borrowed this letter and got a dot.` : '';
+      return `<li><h4>${stops.length > 1 ? `<i>${as}</i> was once “${e.id}”` : `“${e.id}” stands for <i>${as}</i>`}</h4><div class="film">${stops.map((s, i) => inked(l, e, s, e.dot && i === stops.length - 1 && i > 0)).join('')}</div>
+        <p>The word was ${form(e.w)}. ${why}${dot}${T.same(now, e.w) ? '' : ` In ${place(v, g)} they ${g === G ? 'now say' : `say`} ${form(now)}.`}</p></li>`;
+    }).join('');
+    host.classList.add('open');
+    b.setAttribute('aria-expanded', 'true');
+    host.insertAdjacentHTML('beforeend', `<div class="origins" data-hand="${T.handOf(world, l)}"><p><b>${MADE[T.handOf(world, l)]}</b> ${stops.length > 1 ? `The picture in the year ${year(from)}, then the letter in the years ${stops.slice(1).map(year).join(', ')}.` : 'The pictures are new. Nobody has copied them yet.'}</p><ul>${rows}</ul></div>`);
   };
 
   const TRIES = 5;

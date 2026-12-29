@@ -1,10 +1,10 @@
 const assert = require('assert');
-const T = require('./load.js')('sounds', 'rules', 'lexicon', 'land', 'history', 'road', 'voice', 'game');
+const T = require('./load.js')('sounds', 'rules', 'lexicon', 'land', 'history', 'road', 'voice', 'game', 'scribes', 'alphabet');
 const N = +process.argv[2] || 100;
 const seen = new Set();
 const ends = [];
 const barren = new Set();
-let steps = 0, slow = 0, rounds = 0, roads = 0;
+let steps = 0, slow = 0, rounds = 0, roads = 0, letters = 0;
 
 for (let n = 1; n <= N; n++) {
   const seed = 'isle-' + n * 37;
@@ -43,6 +43,18 @@ for (let n = 1; n <= N; n++) {
     assert(stops.every((s) => w.lex[s.v][g] && s.home >= 0 && s.home <= 1 && s.last >= 0 && s.last <= 1), `${seed}: the road to ${to} has an empty stop`);
     assert.equal(new Set(stops.map((s) => s.v)).size, stops.length, `${seed}: the road to ${to} goes in a circle`);
   }
+  const abc = [...T.alphabet(w).values()];
+  assert.equal(new Set(abc.map((e) => e.id)).size, abc.length, `${seed}: one picture stands for two sounds`);
+  for (const e of abc) assert(e.first ? e.w.s[0] === e.sound : e.w.s.includes(e.sound), `${seed}: the picture of ${e.id} has no ${e.sound} in its name`);
+  for (const [l] of [...T.langsAt(w, 80)].slice(0, 4)) {
+    const f = w.lex[T.seatOf(w, l)][80][n % w.BASE], signs = T.spellOut(w, f);
+    assert.equal(signs.length, f.s.length, `${seed}: a sound without a letter`);
+    for (const e of signs) for (const g of [0, 40, 80]) {
+      const svg = T.letterSvg(T.letterFilm(w, l, e.id), T.handOf(w, l), g, e.dot);
+      assert(svg.includes('<path') && !/NaN|Infinity|undefined/.test(svg), `${seed}: broken letter ${e.id}`);
+      letters++;
+    }
+  }
   for (let r = 0; r < 4; r++) {
     const round = T.makeRound(w, r);
     if (!round) { barren.add(seed); continue; }
@@ -76,4 +88,5 @@ console.log(`${N} islands, ${steps} biographies agree with the map`);
 console.log(`languages alive at the end: min ${ends[0]}, median ${ends[N >> 1]}, max ${ends[N - 1]}`);
 console.log(`slowest island ${slow.toFixed(0)} ms; sounds never met: ${missing.join(' ') || 'none'}`);
 console.log(`${roads} roads arrive`);
+console.log(`${letters} letters can be drawn`);
 console.log(`${rounds} reconstruction rounds are fair; islands without one: ${[...barren].join(' ') || 'none'}`);
