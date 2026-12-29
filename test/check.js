@@ -1,10 +1,10 @@
 const assert = require('assert');
-const T = require('./load.js')('sounds', 'rules', 'lexicon', 'land', 'history', 'voice', 'game');
+const T = require('./load.js')('sounds', 'rules', 'lexicon', 'land', 'history', 'road', 'voice', 'game');
 const N = +process.argv[2] || 100;
 const seen = new Set();
 const ends = [];
 const barren = new Set();
-let steps = 0, slow = 0, rounds = 0;
+let steps = 0, slow = 0, rounds = 0, roads = 0;
 
 for (let n = 1; n <= N; n++) {
   const seed = 'isle-' + n * 37;
@@ -36,6 +36,13 @@ for (let n = 1; n <= N; n++) {
   for (const l of w.langs) if (l.died > 0) assert(l.last, 'dead language without its last words');
   assert.equal(new Set(w.langs.map((l) => l.name)).size, w.langs.length, 'two languages share a name');
   ends.push(T.langsAt(w, 80).size);
+  for (const g of [40, 80]) for (const to of T.farEnds(w, 0, g)) {
+    const stops = T.road(w, 0, to, g);
+    roads++;
+    assert(stops.length > 1 && stops[0].v === 0 && stops.at(-1).v === to, `${seed}: the road to ${to} does not arrive`);
+    assert(stops.every((s) => w.lex[s.v][g] && s.home >= 0 && s.home <= 1 && s.last >= 0 && s.last <= 1), `${seed}: the road to ${to} has an empty stop`);
+    assert.equal(new Set(stops.map((s) => s.v)).size, stops.length, `${seed}: the road to ${to} goes in a circle`);
+  }
   for (let r = 0; r < 4; r++) {
     const round = T.makeRound(w, r);
     if (!round) { barren.add(seed); continue; }
@@ -68,4 +75,5 @@ ends.sort((a, b) => a - b);
 console.log(`${N} islands, ${steps} biographies agree with the map`);
 console.log(`languages alive at the end: min ${ends[0]}, median ${ends[N >> 1]}, max ${ends[N - 1]}`);
 console.log(`slowest island ${slow.toFixed(0)} ms; sounds never met: ${missing.join(' ') || 'none'}`);
+console.log(`${roads} roads arrive`);
 console.log(`${rounds} reconstruction rounds are fair; islands without one: ${[...barren].join(' ') || 'none'}`);

@@ -39,6 +39,7 @@ The site shows every step in between, with the year and a real language that did
 
 - Press Play and watch languages spread, split and die out.
 - Raise a mountain range or cut a strait. The whole history is worked out again.
+- Set out from a village and guess the first place where people understand less than half of your words.
 - Type your name, see what 2,000 years do to it, and send a friend the picture.
 - Listen to any word, or to one short story in every language of the island.
 - Work backwards: guess the ancient word from its descendants.
@@ -57,7 +58,7 @@ Open `index.html` in a browser. There is no build step and no server. Only the f
 
     node test/check.js 100
 
-This builds 100 islands and compares every word on the map with the same word rebuilt from the event log. It also checks that the rounds of the game can be solved fairly and that every sound can be spoken.
+This builds 100 islands and compares every word on the map with the same word rebuilt from the event log. It also checks that every road arrives, that the rounds of the game can be solved fairly and that every sound can be spoken.
 
 ## Diary
 
@@ -72,6 +73,7 @@ What I did and what I came to think, after each piece of work: [docs/diary.md](d
 | `js/lexicon.js` | Meanings, compounds, the first language, names typed by the reader |
 | `js/land.js` | Terrain, rivers, villages, travel cost |
 | `js/history.js` | The 2,000 years: spread, replacement, splits, deaths, and word biographies |
+| `js/road.js` | Roads between villages, and how much people on them understand |
 | `js/voice.js` | Speech synthesis |
 | `js/card.js` | The picture of your name on the island |
 | `js/map.js`, `js/tree.js`, `js/game.js`, `js/app.js` | The page |

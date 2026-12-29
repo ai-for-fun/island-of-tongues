@@ -11,7 +11,7 @@
   const word = (m) => T.MEANINGS[m].id;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
-  const state = { seed: START, strokes: [], gen: G, m: M.sun, village: 0, mode: 'plain', wave: -1, lang: -1, name: 'Alexander', tool: 'look', allDead: false, game: null };
+  const state = { seed: START, strokes: [], gen: G, m: M.sun, village: 0, mode: 'plain', wave: -1, lang: -1, name: 'Alexander', tool: 'look', allDead: false, game: null, trip: null };
   const baseCounts = {};
   let world, view, tree, timer = 0;
 
@@ -80,7 +80,7 @@
 
   const drawMap = (still = false) => {
     const { gen, m, mode, village } = state;
-    view.draw({ gen, m, mode, village, wave: state.wave >= 0 ? world.waves[state.wave] : null, theme: colors, still: still || calm.matches });
+    view.draw({ gen, m, mode, village, road: road(), wave: state.wave >= 0 ? world.waves[state.wave] : null, theme: colors, still: still || calm.matches });
   };
 
   const headline = () => {
@@ -152,6 +152,61 @@
       }
       return `${body}<p>It began in ${place(v0, w.gen)} in year ${year(w.gen)} and ${n > 1 ? `reached ${plural(n, 'village')} by year ${year(last)}` : 'never left the village'}. The red line shows how far it had come by year ${year(state.gen)}.</p>
         <div class="acts"><button type="button" ${act(() => replay(w))}>Watch it spread</button><button type="button" ${act(() => pickWave(-1))}>Close</button></div>`;
+    });
+  };
+
+  const road = () => {
+    const t = state.trip, stops = t && T.road(world, t.from, t.to, state.gen);
+    return stops && stops.map((s) => ({ ...s, ok: t.guess < 0 || s.home >= 0.5 }));
+  };
+  const setOut = (from) => {
+    const ends = T.farEnds(world, from, state.gen);
+    state.trip = { from, to: ends[0] ?? from, ends, at: state.gen, guess: -1 };
+    state.wave = -1;
+    stop();
+    moment();
+  };
+  const headFor = (to) => { state.trip = { ...state.trip, to, guess: -1 }; };
+  const ofTen = (x) => `${Math.floor(x * 10 + 1e-9)} of 10`;
+
+  const tripEnd = (stops) => {
+    const t = state.trip, g = state.gen, lost = stops.findIndex((s) => s.home < 0.5), end = stops.at(-1);
+    const off = Math.abs((lost < 0 ? stops.length : lost) - t.guess);
+    const fact = lost < 0 ? `You are understood all the way. In ${place(end.v, g)} people know ${ofTen(end.home)} of your words.` : `${place(stops[lost].v, g)} is the first village that understands less than half: ${ofTen(stops[lost].home)} words.`;
+    const weak = stops.reduce((n, s, i) => (i && s.last < stops[n].last ? i : n), 1), least = stops[weak].last;
+    let why = 'On this road you could get by with your own way of speaking.';
+    if (least < 0.5) why = `The road has a break in it. Between ${place(stops[weak - 1].v, g)} and ${place(stops[weak].v, g)} even the neighbours share only ${ofTen(least)} words.`;
+    else if (lost >= 0) why = `Yet neighbours on this road can still talk to each other: they always share at least ${ofTen(least)} words. So where does one language stop and the next begin? The borders on the map are only one answer. Linguists call this a dialect continuum. The old village dialects between the Dutch coast and the Alps were one.`;
+    return `<p class="verdict">${t.at === g ? (off === 0 ? 'Right. ' : off === 1 ? 'Close. ' : 'Not there. ') : ''}${fact}</p><p>${why}</p>`;
+  };
+
+  const drawTrip = () => {
+    const box = $('trip'), t = state.trip, g = state.gen, m = state.m;
+    box.hidden = !t && (!world.lex[state.village][g] || world.lex.filter((x) => x[g]).length < 5);
+    box.classList.toggle('open', !!t);
+    if (box.hidden) return;
+    const stops = road();
+    fill(box, (act) => {
+      if (!t) return `<p>How far could you walk and still be understood?</p><button type="button" ${act(() => setOut(state.village))}>Set out from ${place(state.village, g)}</button>`;
+      const close = `<button type="button" ${act(() => { state.trip = null; moment(); })}>Close</button>`;
+      if (!stops) return `<p>There is no such road in year ${year(g)}. Move the year, or choose another village on the map.</p><div class="acts">${close}</div>`;
+      const open = t.guess < 0, a = t.from, b = t.to;
+      const guess = (n) => act(() => { state.trip = { ...state.trip, guess: n, at: state.gen }; moment(); });
+      const lit = (i) => { box.querySelectorAll('.stop').forEach((c, n) => c.classList.toggle('live', n === i)); };
+      const items = () => stops.map(({ v }) => ({ w: world.lex[v][g][m], voice: voice(v), gap: 0.35 }));
+      const cards = stops.map(({ v, home, last }, i) => {
+        const text = `<small>${i ? `${i}. ` : ''}${place(v, g)}</small>${form(world.lex[v][g][m])}`, look = `style="--c:${world.colors[world.lang[v][g]]}"`;
+        if (!i) return `<div class="stop" ${look}>${text}<small>your home</small></div>`;
+        if (open) return `<button type="button" class="stop" ${look} ${guess(i)}>${text}</button>`;
+        return `<div class="stop${home < 0.5 ? ' lost' : ''}${t.at === g && t.guess === i ? ' mine' : ''}" ${look}>${text}<span class="meter"><i style="width:${home * 100}%"></i></span><small>knows ${ofTen(home)} words of yours${i > 1 ? `, ${ofTen(last)} of the last village` : ''}</small></div>`;
+      }).join('');
+      const after = t.ends.indexOf(b) + 1, next = [...t.ends.slice(after), ...t.ends].find((v) => world.lex[v][g] && v !== b);
+      return `<div class="said">${ear(act, items, 'Hear the word at every stop', lit)}<h3>From ${place(a, g)} to ${place(b, g)}</h3></div>
+        ${open ? `<p>You speak the way they do in ${place(a, g)}, and you learn nothing on the way. Which is the first village that understands less than half of your words? Each card shows how they say “${word(m)}” there. Choose one.</p>` : tripEnd(stops)}
+        <div class="stops">${cards}</div>
+        ${open ? '' : '<p class="meta">A word counts as understood when two villages say it in much the same way.</p>'}
+        <div class="acts">${open ? `<button type="button" ${guess(stops.length)}>They all understand me</button>` : ''}${next === undefined ? '' : `<button type="button" ${act(() => { headFor(next); moment(); })}>Another road</button>`}${close}</div>
+        <p class="meta">You can also choose a village on the map to walk there.</p>`;
     });
   };
 
@@ -383,6 +438,7 @@
     drawPanel();
     drawPeek();
     drawWave();
+    drawTrip();
     $('year').value = state.gen;
     $('year').setAttribute('aria-valuetext', `Year ${year(state.gen)}`);
     $('yearout').textContent = `Year ${year(state.gen)}`;
@@ -427,6 +483,7 @@
 
   const compute = () => {
     quiet();
+    state.trip = null;
     const edits = state.strokes.flat();
     if (edits.length && baseCounts[state.seed] === undefined) baseCounts[state.seed] = T.langsAt(T.makeWorld('isle-' + state.seed), G).size;
     world = T.makeWorld('isle-' + state.seed, edits);
@@ -474,7 +531,7 @@
     if (saved && saved.seed) Object.assign(state, saved, { tool: 'look' });
     else if (from) Object.assign(state, from);
     colors = theme();
-    view = T.MapView($('map'), { pick(v) { state.village = v; state.peek = true; moment(); drawLife(); }, edit(points) { state.strokes.push(points); rebuild(true); } });
+    view = T.MapView($('map'), { pick(v) { if (state.trip && v !== state.trip.from) headFor(v); state.village = v; state.peek = true; moment(); drawLife(); }, edit(points) { state.strokes.push(points); rebuild(true); } });
     compute();
     if (!saved || !saved.seed) state.village = bestVillage();
     const g = saved && saved.game;

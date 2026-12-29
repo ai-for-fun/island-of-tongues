@@ -82,6 +82,9 @@ fieldset { border: 0; margin: 0; padding: 0; }
 .map text.me { font-weight: 700; }
 .map circle { fill: var(--mapink); stroke: var(--halo); }
 .map circle.me { fill: var(--mapred); stroke: #fff; stroke-width: 2; }
+.map .road { fill: none; stroke: var(--mapred); stroke-width: 3.5; stroke-linecap: round; }
+.map .road.under { stroke: #fff; stroke-width: 7; }
+.map .road.lost:not(.under) { stroke-dasharray: 1 7; }
 .map .boat path { fill: var(--ink); }
 .map .stroke.up path { fill: #6e5a50; stroke: #0b2730; stroke-width: 1.5; stroke-linejoin: round; }
 .map .stroke.down path { fill: none; stroke: #0b2730; stroke-width: 3; stroke-linecap: round; }
@@ -125,6 +128,20 @@ fieldset { border: 0; margin: 0; padding: 0; }
 .wave { margin-top: 18px; background: var(--paper); border-inline-start: 0; border: 1.5px solid var(--ink); padding: 16px 18px; display: grid; gap: 10px; }
 .wave .form { font-size: 20px; }
 .wave .row { display: flex; flex-wrap: wrap; gap: 6px 26px; align-items: baseline; }
+
+.trip { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; font-weight: 500; }
+.trip.open { background: var(--paper); border: 1.5px solid var(--ink); padding: 16px 18px; display: grid; gap: 12px; font-weight: 400; }
+.trip .verdict { margin: 0; }
+.stops { display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 10px; }
+.stop { background: var(--c); color: #0b2730; border: 1.5px solid #0b2730; border-radius: 3px; padding: 8px 10px; display: grid; align-content: start; text-align: start; font-weight: 400; }
+button.stop:hover:not(:disabled) { background: var(--c); box-shadow: 0 0 0 3px var(--red); }
+.stop .form { font-size: 25px; line-height: 1.2; overflow-wrap: anywhere; }
+.stop small { font-size: 14.5px; line-height: 1.3; }
+.stop.live { box-shadow: 0 0 0 3px var(--red); }
+.stop.mine { outline: 3px dashed var(--red); outline-offset: 2px; }
+.meter { height: 10px; margin: 5px 0; border: 1.5px solid #0b2730; background: #fdfdf9; }
+.meter i { display: block; height: 100%; background: #0b2730; }
+.stop.lost .meter i { background: var(--mapred); }
 
 #tree { display: block; width: 100%; min-width: 700px; }
 .tick line { stroke: var(--foam); stroke-opacity: .28; }

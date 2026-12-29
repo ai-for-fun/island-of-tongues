@@ -149,7 +149,7 @@
     const ruler = document.createElement('canvas').getContext('2d');
 
     const labels = () => {
-      const { gen, m, mode, village } = last;
+      const { gen, m, mode, village, road } = last;
       const cw = box.clientWidth, k = cw / W, size = cw > 760 ? 17 : cw > 520 ? 15 : 12.5;
       svg.setAttribute('viewBox', `0 0 ${cw} ${H * k}`);
       svg.replaceChildren();
@@ -158,7 +158,7 @@
         if (!world.lex[v][gen]) continue;
         const l = world.lang[v][gen], n = count.get(l) || 0;
         count.set(l, n + 1);
-        list.push({ v, l, rank: v === village ? -1 : n });
+        list.push({ v, l, rank: v === village ? -2 : road?.some((s) => s.v === v) ? -1 : n });
       }
       list.sort((a, b) => a.rank - b.rank || a.v - b.v);
       const hits = (r) => r[0] < 2 || r[2] > cw - 2 || taken.some((q) => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]);
@@ -169,6 +169,10 @@
       svg.append(g0);
       const bs = Math.max(0.6, k / 6.4);
       taken.push([boat.x * k - 17 * bs, boat.y * k - 21 * bs, boat.x * k + 17 * bs, boat.y * k + 13 * bs]);
+      for (const cls of road ? ['road under', 'road'] : []) for (let i = 1; i < road.length; i++) {
+        const [a, b] = [road[i - 1], road[i]].map((s) => world.land.villages[s.v]);
+        svg.append(el('path', { class: cls + (road[i].ok ? '' : ' lost'), d: `M${(a.x + 0.5) * k} ${(a.y + 0.5) * k}L${(b.x + 0.5) * k} ${(b.y + 0.5) * k}` }));
+      }
       for (const { v } of list) {
         const p = world.land.villages[v], x = (p.x + 0.5) * k, y = (p.y + 0.5) * k, me = v === village;
         const text = T.write(world.lex[v][gen][m], mode);
