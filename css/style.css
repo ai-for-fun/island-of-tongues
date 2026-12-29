@@ -54,8 +54,9 @@ fieldset { border: 0; margin: 0; padding: 0; }
 
 .top { display: flex; align-items: center; gap: 12px 28px; padding-block: 12px; flex-wrap: wrap; }
 .brand { font: 800 23px/1 var(--head); color: inherit; text-decoration: none; }
-.top nav { display: flex; gap: 2px; flex: 1; }
+.top nav { display: flex; align-items: center; gap: 2px; flex: 1; }
 .top nav button { border: 0; padding: 0 9px; font-weight: 500; flex: none; }
+.top nav a { padding: 0 9px; font-weight: 700; flex: none; white-space: nowrap; }
 #isle { display: flex; align-items: center; gap: 8px; }
 #isle label { font-weight: 500; }
 #seed { width: 5.4em; }

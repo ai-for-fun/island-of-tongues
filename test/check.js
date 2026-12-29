@@ -84,6 +84,7 @@ for (const x of [...T.CONS, ...T.VOWS]) {
 }
 const missing = [...T.CONS, ...T.VOWS].filter((x) => !seen.has(x));
 ends.sort((a, b) => a - b);
+require('./letters.js');
 console.log(`${N} islands, ${steps} biographies agree with the map`);
 console.log(`languages alive at the end: min ${ends[0]}, median ${ends[N >> 1]}, max ${ends[N - 1]}`);
 console.log(`slowest island ${slow.toFixed(0)} ms; sounds never met: ${missing.join(' ') || 'none'}`);

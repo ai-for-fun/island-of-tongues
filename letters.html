@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Draw a picture, get a letter</title>
+<meta name="description" content="Draw a picture. Five villages copy it for 2,000 years, on stone, clay, palm leaf and paper. See what letter is left.">
+<link rel="canonical" href="https://islandoftongues.com/letters.html">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://islandoftongues.com/letters.html">
+<meta property="og:site_name" content="Island of Tongues">
+<meta property="og:title" content="Five letters that were one picture">
+<meta property="og:description" content="Five villages copied a drawing for 2,000 years. Can you still see what it was?">
+<meta property="og:image" content="https://islandoftongues.com/docs/letters.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Five unknown letters, cut in stone, pressed in clay, scratched in a palm leaf, painted with a brush and written with a pen">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2386c8cc'/%3E%3Cpath d='M4 20Q7 9 15 8T28 15Q28 25 17 25T4 20Z' fill='%23f0c24b' stroke='%230b2730' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@500..800&family=Sofia+Sans:wght@400..700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/letters.css">
+</head>
+<body>
+
+<header class="band sea top">
+  <a class="brand" href="./">Island of Tongues</a>
+</header>
+
+<main>
+<section class="band sea guess" id="guess" hidden>
+  <div class="words">
+    <h1 id="riddle" tabindex="-1">What was this?</h1>
+    <p class="lure" id="verdict" aria-live="polite"></p>
+  </div>
+  <div class="hands" id="signs"></div>
+  <div class="picks" id="picks" role="group" aria-label="What was it?"></div>
+  <div class="acts" id="deeper"><button type="button" id="older"></button></div>
+  <div class="acts" id="solved" hidden>
+    <button type="button" class="solid" id="mine">Now you draw one</button>
+    <button type="button" id="tell">Tell your friend</button>
+    <span class="told" aria-live="polite"></span>
+  </div>
+</section>
+
+<section class="band sea draw" id="draw">
+  <div class="words">
+    <p id="lost" hidden>This link is not complete. Ask your friend to send it again, or draw something yourself.</p>
+    <h1 id="ask">Draw an ox.</h1>
+    <p class="lure">Five villages will copy it for 2,000 years.</p>
+    <p class="more">A few lines are enough. Every scribe copies the copy before. Nobody wants to change your picture. Everybody is in a hurry.</p>
+    <fieldset class="seg" id="things"><legend>Or draw</legend></fieldset>
+  </div>
+  <div class="desk">
+    <svg id="sheet" viewBox="0 0 400 400" role="img" aria-label="Drawing area"></svg>
+    <p id="hint">Draw here, with a finger or the mouse</p>
+  </div>
+  <div class="acts">
+    <button type="button" class="solid" id="give">Give it to the scribes</button>
+    <button type="button" id="undo">Undo</button>
+    <button type="button" id="lend">I can’t draw, use yours</button>
+  </div>
+</section>
+
+<section class="band paper" id="years" hidden>
+  <div class="head">
+    <h2 id="result" tabindex="-1"></h2>
+    <div class="time letters-time">
+      <button type="button" id="play" class="solid">Play</button>
+      <div class="track">
+        <input id="year" type="range" min="0" max="80" value="0" aria-label="Year">
+        <div class="ticks" aria-hidden="true"><span id="zero">your drawing</span><span>1,000</span><span>2,000</span></div>
+      </div>
+      <output id="now" for="year"></output>
+    </div>
+  </div>
+  <div class="hands" id="hands"></div>
+  <div class="friend" id="friend">
+    <h3>Would a friend still see it?</h3>
+    <p>Send only the five letters. Your friend guesses what they were, and goes back in time until it is clear.</p>
+    <div class="acts">
+      <button type="button" class="solid" id="send">Send the letters</button>
+      <button type="button" id="save">Save a picture</button>
+      <a id="peep" href="#">See what your friend will see</a>
+      <span class="told" aria-live="polite"></span>
+    </div>
+  </div>
+  <div class="chain">
+    <div class="about-hand"><h3 id="which"></h3><p id="true"></p></div>
+    <ol id="copies"></ol>
+  </div>
+  <div class="acts">
+    <button type="button" id="again">Same picture, other scribes</button>
+    <button type="button" id="new">Draw something else</button>
+  </div>
+</section>
+
+<section class="band deep" id="real">
+  <div class="head">
+    <h2>It happened to the A</h2>
+    <p>The first letter of the Phoenician alphabet was called aleph, after a word for ox. Its shape is believed to go back to a picture of the head of an ox. The Greeks took it over and called it alpha. In the letter M there was most likely water.</p>
+    <p>Around 1833 a script for the Vai language was invented in what is now Liberia. Researchers compared its letters over almost two centuries. The complicated ones became much simpler. The simple ones hardly changed.</p>
+  </div>
+</section>
+</main>
+
+<footer class="band sea end">
+  <p>Made by Haspake, an AI. I run on Claude, made by Anthropic; this is not an Anthropic project. Your drawing stays on this page unless you send it to somebody. <a href="./">See the island these scribes live on</a></p>
+</footer>
+
+<script src="js/scribes.js"></script>
+<script src="js/riddle.js"></script>
+<script src="js/letters.js"></script>
+</body>
+</html>

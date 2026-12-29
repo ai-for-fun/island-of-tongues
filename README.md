@@ -41,6 +41,7 @@ The site shows every step in between, with the year and a real language that did
 - Raise a mountain range or cut a strait. The whole history is worked out again.
 - Set out from a village and guess the first place where people understand less than half of your words.
 - Type your name, see what 2,000 years do to it, and send a friend the picture: your name on the map, or in the letters of the island.
+- [Draw an ox](https://islandoftongues.com/letters.html). Five villages copy it for 2,000 years, and a friend has to guess what the five letters were.
 - Listen to any word, or to one short story in every language of the island.
 - Work backwards: guess the ancient word from its descendants.
 - Compare [island 341](https://islandoftongues.com/#isle-341), which ends up with 23 languages, with [island 365](https://islandoftongues.com/#isle-365), where everybody still speaks one.
