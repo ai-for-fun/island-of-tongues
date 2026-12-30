@@ -55,11 +55,14 @@
   const voice = (v) => T.voiceOf(world.seed, v);
   const ear = (act, items, label, step) => `<button type="button" class="ear" aria-label="${label}" ${act((b) => speak(b, items(), step))}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 7h4l5-4v14l-5-4H2zM13 6.5q3 3.5 0 7l1 1q4-4.500 0-9zM15.500 4q5 6 0 12l1 1q6-7 0-14z"/></svg></button>`;
 
+  const today = (d = new Date()) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5;
+  const dateOf = (day) => new Date(day * 864e5).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' });
   const encode = () => {
     const pts = state.strokes.flat();
     return `isle-${state.seed}` + (pts.length ? '-' + pts.map(([x, y, k]) => ((y * 132 + x) * 2 + (k > 0 ? 1 : 0)).toString(36).padStart(3, '0')).join('') : '');
   };
   const decode = (hash) => {
+    if (hash === '#today') return { seed: T.dayIsland(today()), strokes: [], sent: 'today' };
     if (hash === '#write') return { seed: START, strokes: [], sent: 'write' };
     const f = /^#?read-(\d{1,6})-(\d{1,3})((?:-\d{1,2}){0,4})$/.exec(hash);
     if (f) return { seed: f[1], strokes: [], sent: [+f[2], f[3].split('-').slice(1).map(Number)] };
@@ -228,10 +231,10 @@
   let alone = false;
   const setAlone = (on) => {
     document.body.classList.toggle('alone', on);
-    document.title = on ? 'A note in unknown letters' : TITLE;
+    document.title = !on ? TITLE : state.find?.day ? 'Today’s three words' : 'A note in unknown letters';
     if (on === alone) return;
     alone = on;
-    const noted = /^#(read|write)/.test(location.hash);
+    const noted = /^#(read|write|today)/.test(location.hash);
     if (on && !noted) history.pushState(null, '', '#write');
     if (on) return;
     if (noted) history.replaceState(null, '', '#' + encode());
@@ -247,16 +250,19 @@
     if (find) $('find').focus({ preventScroll: true });
     if (up) showFind();
   };
+  const dayFind = (day) => { const q = T.dayWords(world, day); return q && { ...readFind(q.v, q.words), day }; };
+  const dayDots = (s) => s.words.map((x, i) => '○'.repeat(s.tries[i] || 0) + '●').join(' ');
+  const dayScore = (s) => `Three words from an unknown island, ${dateOf(s.day)}: ${dayDots(s)}${s.back ? `, with letters from the year ${year(G - s.back * 20)}` : ''}`;
   const readFind = (v, note = []) => {
     const words = note.length ? note : [T.makeFind(world, v)?.m];
-    return words.every((m) => m >= 0 && T.makeFind(world, v, note.length ? m : -1)) ? { v, words, note: note.length > 0, at: 0, back: 0, wrong: [], missed: 0 } : null;
+    return words.every((m) => m >= 0 && T.makeFind(world, v, note.length ? m : -1)) ? { v, words, note: note.length > 0, at: 0, back: 0, wrong: [], missed: 0, tries: [] } : null;
   };
   const nextFind = () => {
     const at = state.find.v, known = state.read.map((v) => T.makeFind(world, v).m), size = Math.min(6, 3 + (state.read.length >> 1));
     const cost = (q) => Math.abs(q.signs[q.m].length - size) + (thing(q.v) === thing(at) ? 1.5 : 0) + (world.lang[q.v][G] === world.lang[at][G] ? 1 : 0) + (known.includes(q.m) ? 4 : 0);
     return world.lex.map((x, v) => v !== at && !state.read.includes(v) && T.makeFind(world, v)).filter(Boolean).sort((a, b) => cost(a) - cost(b))[0]?.v;
   };
-  const linkOf = ({ v, words, note }) => `https://islandoftongues.com/#read-${[state.seed, v, ...(note ? words : [])].join('-')}`;
+  const linkOf = ({ v, words, note, day }) => day ? 'https://islandoftongues.com/#today' : `https://islandoftongues.com/#read-${[state.seed, v, ...(note ? words : [])].join('-')}`;
   const letterTo = (n) => `I wrote you ${n === 1 ? 'one word' : `${count(n)} words`} in letters you have never seen. Can you read ${n === 1 ? 'it' : 'them'}?`;
   let picture = null;
   const pictureOf = (find) => {
@@ -281,7 +287,7 @@
     if (navigator.share && matchMedia('(pointer: coarse)').matches) {
       try { await navigator.share({ text, url }); return; } catch (e) { if (e.name === 'AbortError') return; }
     }
-    try { await navigator.clipboard.writeText(`${text} ${url}`); said.textContent = 'The link is copied. It does not give the answer away.'; } catch { said.textContent = `Copy this link: ${url}`; }
+    try { await navigator.clipboard.writeText(`${text} ${url}`); said.textContent = `The ${state.find.day ? 'result' : 'link'} is copied. It does not give the answer away.`; } catch { said.textContent = `Copy this link: ${url}`; }
   };
 
   const drawFind = () => {
@@ -327,23 +333,24 @@
       }
 
       const g = G - s.back * 20, solved = s.at >= words.length, says = words.map(word).join(' ');
-      const title = alone ? `<h1>${solved ? `“${says}”` : 'Can you read this?'}</h1>` : `<h3>${cap(thing(v))} from ${place(v)}</h3>`;
+      const title = alone ? `<h1>${solved ? `“${says}”` : s.day ? `Three words for ${dateOf(s.day)}` : 'Can you read this?'}</h1>` : `<h3>${cap(thing(v))} from ${place(v)}</h3>`;
       if (solved) {
         const helped = [s.back ? `with letters from the year ${year(g)}` : '', s.missed ? `after ${plural(s.missed, 'wrong word')}` : ''].filter(Boolean).join(', ');
         const more = note ? undefined : nextFind();
         return `${title}
           ${slab(signs.map((x, i) => `<div class="part">${note ? `<em>${word(words[i])}</em>` : ''}<span>${x.map((e) => `<div>${inked(l, e, G)}${inked(l, e, T.LETTERS_FROM)}<b>${letter(e.as)}</b><small>${e.id}</small></div>`).join('')}</span></div>`).join(''), 'solved')}
           <div class="said">${ear(act, () => words.map((m) => ({ w: lex[m], voice: voice(v), gap: 0.2 })), 'Listen')}<p class="verdict">${note ? '' : `It says ${form(lex[words[0]])}, “${says}”. `}You read it ${helped || 'at first sight'}.</p></div>
+          ${s.day ? `<p><b>${dayDots(s)}</b> An empty circle is a wrong guess. Everybody gets the same three words today.</p>` : ''}
+          <div class="acts">${s.day ? `<button type="button" class="solid" ${act(() => sendFind(dayScore(s)))}>Send your result</button>${write(v, 'Write a friend a note')}` : note && shared ? `<button type="button" class="solid" ${act(() => turnFind({ ...blankNote(v), reply: says }, true))}>Write back</button>` : ''}${more === undefined ? '' : `<button type="button" class="solid" ${act(() => turnFind(readFind(more), true))}>Read ${thing(more)} from ${place(more)}</button>`}${note ? '' : write(v, 'Write to a friend')}${close}</div>${sent}
           <p>These are the letters as people in ${place(v)} write them. Below each is the picture it was in the year ${year(T.LETTERS_FROM)}. Scribes copied the pictures for 1,500 years, each from the copy before.</p>
           ${state.read.length ? `<p class="meta">You have read ${plural(state.read.length, 'word')} on this island.</p>` : ''}
-          <div class="acts">${note && shared ? `<button type="button" class="solid" ${act(() => turnFind({ ...blankNote(v), reply: says }, true))}>Write back</button>` : ''}${more === undefined ? '' : `<button type="button" class="solid" ${act(() => turnFind(readFind(more), true))}>Read ${thing(more)} from ${place(more)}</button>`}${note ? '' : write(v, 'Write to a friend')}${close}</div>${sent}
           ${home}`;
       }
       const older = s.back < 3 ? `<button type="button" ${act(() => { s.back++; turnFind(s, alone); })}>${alone ? 'Too hard? See the letters of' : 'Show them as in'} the year ${year(g - 20)}</button>` : '<span>This is how the letters began.</span>';
       const q = T.makeFind(world, v, note ? words[s.at] : -1);
       const pick = (m) => act(() => {
         const right = m === q.m;
-        if (!right) { s.wrong.push(m); s.missed++; } else { s.at++; s.wrong = []; if (!note && !state.read.includes(v)) state.read.push(v); }
+        if (!right) { s.wrong.push(m); s.missed++; s.tries[s.at] = (s.tries[s.at] || 0) + 1; } else { s.at++; s.wrong = []; if (!note && !state.read.includes(v)) state.read.push(v); }
         turnFind(s, right);
       });
       return `${title}
@@ -715,7 +722,7 @@
     drawGame();
     waitAbc();
     if (state.sent) {
-      const got = Array.isArray(state.sent) && world.lex[state.sent[0]]?.[G] ? readFind(...state.sent) : null;
+      const got = state.sent === 'today' ? dayFind(today()) : Array.isArray(state.sent) && world.lex[state.sent[0]]?.[G] ? readFind(...state.sent) : null;
       state.find = got || { ...blankNote(), lost: state.sent !== 'write' };
       state.village = state.find.v;
       setAlone(true);
@@ -798,7 +805,7 @@
       if (e.key === 'Backspace') { e.preventDefault(); erase(); $('board').querySelector('.slot.on')?.focus(); }
     });
     addEventListener('hashchange', () => {
-      const q = decode(location.hash);
+      const q = decode(location.hash) || (!location.hash && state.seed !== START ? { seed: START, strokes: [] } : null);
       if (alone && !q?.sent) turnFind(null);
       if (!q || location.hash === '#' + encode()) return;
       Object.assign(state, q);

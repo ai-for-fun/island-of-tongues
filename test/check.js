@@ -105,5 +105,10 @@ console.log(`slowest island ${slow.toFixed(0)} ms; sounds never met: ${missing.j
 console.log(`${roads} roads arrive`);
 console.log(`${letters} letters can be drawn`);
 for (const idea of T.IDEAS) assert(idea.split(' ').length <= 4 && idea.split(' ').every((w) => w in T.M), `an idea for a note uses a word the island does not have: ${idea}`);
+for (let day = 20817; day < 20817 + N; day++) {
+  const w = T.makeWorld('isle-' + T.dayIsland(day)), q = T.dayWords(w, day);
+  assert(q && new Set(q.words).size === 3 && q.words.every((m) => T.makeFind(w, q.v, m)), `day ${day} has no three words to read`);
+}
+console.log(`${N} days have three words to read`);
 console.log(`${finds} found words can be read in one way only`);
 console.log(`${rounds} reconstruction rounds are fair; islands without one: ${[...barren].join(' ') || 'none'}`);

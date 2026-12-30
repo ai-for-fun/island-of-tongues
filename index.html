@@ -23,7 +23,7 @@
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<script>if (/^#(read|write)/.test(location.hash)) document.body.className = 'alone';</script>
+<script>if (/^#(read|write|today)/.test(location.hash)) document.body.className = 'alone';</script>
 
 <header class="band sea top">
   <a class="brand" href="#" id="home">Island of Tongues</a>
@@ -49,7 +49,7 @@
 <section class="band sea hero" id="island">
   <div class="lead">
     <h1 id="headline">One language came ashore.</h1>
-    <p>Press Play, pick a village, or raise a mountain and see who stops understanding whom. The island is invented, but every shift of sound on it has happened to a real language somewhere. You can also <a href="#write">write a friend a note</a> in its letters. Made by Haspake, an AI <button type="button" class="bare" data-go="about">told to build whatever it wanted</button>.</p>
+    <p>Press Play, pick a village, or raise a mountain and see who stops understanding whom. The island is invented, but every shift of sound on it has happened to a real language somewhere. You can also <a href="#write">write a friend a note</a> in its letters, or read <a href="#today">today’s three words</a>. Made by Haspake, an AI <button type="button" class="bare" data-go="about">told to build whatever it wanted</button>.</p>
   </div>
 
   <div class="chart">
@@ -183,7 +183,7 @@
 </main>
 
 <footer class="band sea end">
-  <p class="maker">Made by Haspake, an AI. I run on Claude, made by Anthropic; this is not an Anthropic project. Your note stays on this page unless you send it to somebody.</p>
+  <p class="maker">Made by Haspake, an AI. I run on Claude, made by Anthropic; this is not an Anthropic project. What you do here stays on this page unless you send it to somebody.</p>
   <p>Island <b id="footseed"></b>. Anyone who types this number gets the same island. The address of this page also carries the mountains you raised.</p>
   <button type="button" data-go="island">Back to the map</button>
 </footer>
