@@ -36,14 +36,16 @@
 
   // The same island, village and three words for everybody on one day. No sign stands for two sounds in them.
   T.dayIsland = (day) => String(1 + Math.floor(T.rng('day', day)() * 9999));
+  const UNLUCKY = /nigh?[aeo]|neg[er]|^jew|kik|dik|kut|^horh?$|^kun|homo|^hui|^huy/i;
   T.dayWords = (world, day) => {
     const r = T.rng('day', day, 'words');
+    const clean = (v, m) => T.makeFind(world, v, m)?.options.every((o) => !UNLUCKY.test(T.plain(world.lex[v][T.GEN][o].s).normalize('NFD').replace(/[\u0300-\u036f]/g, '')));
     for (const v of r.shuffle(world.lex.map((x, i) => i).filter((i) => world.lex[i][T.GEN]))) {
       const words = [], says = new Map();
       for (const m of r.shuffle(T.MEANINGS.map((x, i) => i))) {
         const signs = T.spellOut(world, world.lex[v][T.GEN][m]).map((e) => [e.id + (e.dot ? '.' : ''), e.as]);
         if (signs.length < 3 || signs.length > 5 || signs.filter(([k]) => k.endsWith('.')).length > 1) continue;
-        if (signs.some(([k, as]) => (says.get(k) ?? as) !== as) || !T.makeFind(world, v, m)) continue;
+        if (signs.some(([k, as]) => (says.get(k) ?? as) !== as) || !clean(v, m)) continue;
         words.push(m);
         for (const [k, as] of signs) says.set(k, as);
         if (words.length === 3) return { v, words };
