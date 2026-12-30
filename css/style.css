@@ -155,7 +155,7 @@ button.stop:hover:not(:disabled) { background: var(--c); box-shadow: 0 0 0 3px v
 .words button { padding: 0 11px; font-weight: 500; }
 .slab[data-hand=stone] { clip-path: polygon(2% 6%, 30% 0, 62% 4%, 97% 1%, 100% 42%, 97% 95%, 70% 100%, 36% 96%, 3% 100%, 0 55%); }
 .slab[data-hand=clay] { border-radius: 22px 18px 26px 16px; }
-.slab[data-hand=leaf] { border-radius: 50px / 50%; padding-inline: 48px; }
+.slab[data-hand=leaf] { border-radius: 30px; padding-inline: 30px; }
 .slab[data-hand=brush] { border-block: 7px solid #6e5a50; }
 .slab[data-hand=pen] { clip-path: polygon(0 0, 100% 2%, 98% 30%, 100% 60%, 97% 100%, 60% 97%, 30% 100%, 1% 96%); }
 .slab.solved span div { display: grid; justify-items: center; line-height: 1.2; }
@@ -169,9 +169,11 @@ button.stop:hover:not(:disabled) { background: var(--c); box-shadow: 0 0 0 3px v
 .miss { background: var(--ground); color: var(--mark); }
 .miss span { display: flex; flex-wrap: wrap; gap: 2px; align-items: end; }
 .miss svg { width: 25px; }
-.table { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 10px 6px; }
+.table { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 8px 4px; }
 .table li { display: grid; justify-items: center; align-content: end; line-height: 1.2; }
-.table svg { width: 42px; display: block; }
+.table svg { width: 38px; display: block; }
+.table small { font-size: 13.5px; }
+.guesses .form span + span::before { content: "·"; opacity: .45; padding-inline: 2px; }
 
 #tree { display: block; width: 100%; min-width: 700px; }
 .tick line { stroke: var(--foam); stroke-opacity: .28; }

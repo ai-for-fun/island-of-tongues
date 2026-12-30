@@ -271,7 +271,7 @@
         const other = otherHand(v);
         return `<h3>Write to a friend</h3>
           <p>Choose up to ${count(NOTE)} words. Your friend gets them in the letters of ${place(v)}, on ${thing(v)}, and has to read them.</p>
-          ${slab(words.length ? signs.map((x) => `<div class="part"><span>${line(x, G)}</span></div>`).join('') : '<p>Nothing is written here yet.</p>')}
+          ${slab(words.length ? signs.map((x) => `<div class="part"><span>${line(x, G)}</span></div>`).join('') : '<p>Nothing is written here yet. How about “bear ask honey”?</p>')}
           <p class="verdict">${words.length ? `“${words.map(word).join(' ')}”` : '&nbsp;'}</p>
           <div class="acts"><button type="button" class="solid" ${words.length ? '' : 'disabled'} ${act(() => sendFind('I wrote you something. Can you read it?'))}>Send it</button>${words.length ? `<button type="button" ${change(words.slice(0, -1))}>Remove the last word</button>` : ''}${other === v ? '' : `<button type="button" ${act(() => turnFind({ ...s, v: other, words: words.filter((m) => T.decent(world, other, m)) }))}>Use ${thing(other)}</button>`}${close}</div>${sent}
           <div class="words">${T.MEANINGS.map((x, m) => !T.decent(world, v, m) ? '' : `<button type="button" ${words.length >= NOTE ? 'disabled' : ''} ${change([...words, m])}>${x.id}</button>`).join('')}</div>`;
@@ -297,11 +297,10 @@
       return `${title}
         ${slab(signs.map((x, i) => `<div class="part${i === s.at ? '' : ' dim'}"><span>${line(x, g)}</span>${i < s.at ? `<em>${word(words[i])}</em>` : ''}</div>`).join(''), '', `${plural(words.length, 'word')} in the letters of ${langName(l)}`)}
         <div class="acts">${s.back < 3 ? `<button type="button" ${act(() => { s.back++; turnFind(s); })}>Show them as in the year ${year(g - 20)}</button>` : '<span>This is how the letters began.</span>'}</div>
-        <p>Every letter was once a picture, and stands for a sound in the name of that thing. Find the pictures in the letters. ${words.length > 1 ? `What does the ${['first', 'second', 'third', 'fourth'][s.at]} word say?` : 'Which word is it?'}</p>
-        <div class="guesses">${q.options.map((m) => (s.wrong.includes(m) ? `<div class="miss" data-hand="${hand}"><small>${word(m)} would be</small><span>${line(q.signs[m], g)}</span></div>` : `<button type="button" ${pick(m)}>${form(lex[m])}<small>${word(m)}</small></button>`)).join('')}</div>
-        <h4>The pictures and their sounds</h4>
+        <p>Each letter grew out of one of these pictures and stands for the sound under it.${q.table.some((e) => e.dot) ? ' With a dot it is another sound.' : ''}</p>
         <ul class="table">${q.table.map((e) => `<li>${inked(l, e, T.LETTERS_FROM)}<b>${[...new Set(e.sounds.map(letter))].join(', ')}</b><small>${e.id}</small></li>`).join('')}</ul>
-        ${q.table.some((e) => e.dot) ? '<p class="meta">A dot means that another sound has borrowed the letter.</p>' : ''}
+        <h4>${words.length > 1 ? `What does the ${['first', 'second', 'third', 'fourth'][s.at]} word say?` : 'Which word is it?'}</h4>
+        <div class="guesses">${q.options.map((m) => (s.wrong.includes(m) ? `<div class="miss" data-hand="${hand}"><small>${word(m)} would be</small><span>${line(q.signs[m], g)}</span></div>` : `<button type="button" ${pick(m)} aria-label="${T.plain(lex[m].s)}, ${word(m)}"><span class="form" lang="und">${q.signs[m].map((e) => `<span>${letter(e.as)}</span>`).join('')}</span><small>${word(m)}</small></button>`)).join('')}</div>
         <div class="acts">${shared ? `<button type="button" ${act(() => sendFind('Can you read this?'))}>Send it to a friend</button>` : ''}${close}</div>${sent}`;
     });
   };
