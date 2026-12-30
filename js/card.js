@@ -48,17 +48,17 @@
       c.fillText(title, EDGE, 186);
     } };
   };
-  const finish = (canvas, c, seed) => {
+  const finish = (canvas, c, seed, ask = 'What would yours become?', address = 'islandoftongues.com') => {
     c.fillStyle = INK;
     c.fillRect(0, TALL - 218, WIDE, 218);
     c.fillStyle = '#e8f4f1';
     c.textAlign = 'left';
     c.font = `800 76px ${HEAD}`;
-    c.fillText('What would yours become?', EDGE, TALL - 122);
-    c.font = `600 38px ${TEXT}`;
-    c.fillText('islandoftongues.com', EDGE, TALL - 56);
+    c.fillText(ask, EDGE, TALL - 122);
+    c.font = `600 ${seed ? 38 : 44}px ${TEXT}`;
+    c.fillText(address, EDGE, TALL - 56);
     c.textAlign = 'right';
-    c.fillText(`Island ${seed}`, WIDE - EDGE, TALL - 56);
+    if (seed) c.fillText(`Island ${seed}`, WIDE - EDGE, TALL - 56);
     return new Promise((done) => { canvas.toBlob(done, 'image/png'); });
   };
 
@@ -100,6 +100,18 @@
       c.stroke(p);
     }
   };
+  const press = (c, film, hand, mark, g, size, px, py, dot) => {
+    const put = (shift, paint) => {
+      c.save();
+      c.translate(px + shift, py + shift);
+      c.scale(size / 100, size / 100);
+      inkOn(c, T.inkSign(film, hand, g), paint);
+      if (dot) { c.beginPath(); c.arc(50, -13, 7, 0, 7); c.fill(); }
+      c.restore();
+    };
+    if (g && (hand === 'stone' || hand === 'clay')) put(size * 0.018, 'rgba(255, 255, 255, .5)');
+    put(0, mark);
+  };
   const once = (id) => (['water', 'fire', 'rain', 'bread'].includes(id) ? id : `${['sun', 'moon'].includes(id) ? 'the' : /^[aeiou]/.test(id) ? 'an' : 'a'} ${id}`);
 
   T.drawLetters = async (world, name, proto, seed, l, where) => {
@@ -120,18 +132,7 @@
     const step = Math.min(wide / cols, a * 1.25), down = top + (high - rows * a * tall) / 2;
     signs.forEach((e, i) => {
       const x = EDGE + (i % cols) * step, y = down + Math.floor(i / cols) * a * tall, film = T.letterFilm(world, l, e.id);
-      const ink = (g, size, px, py, dot) => {
-        const put = (shift, paint) => {
-          c.save();
-          c.translate(px + shift, py + shift);
-          c.scale(size / 100, size / 100);
-          inkOn(c, T.inkSign(film, hand, g), paint);
-          if (dot) { c.beginPath(); c.arc(50, -13, 7, 0, 7); c.fill(); }
-          c.restore();
-        };
-        if (g && (hand === 'stone' || hand === 'clay')) put(size * 0.018, 'rgba(255, 255, 255, .5)');
-        put(0, mark);
-      };
+      const ink = (...at) => press(c, film, hand, mark, ...at);
       ink(T.COPIES, a * 0.86, x, y + a * head, e.dot);
       const foot = y + a * (head + 0.98), text = x + a * 0.36;
       ink(0, a * 0.28, x, foot, false);
@@ -143,6 +144,17 @@
       });
     });
     return finish(canvas, c, seed);
+  };
+
+  T.drawNote = async (world, v, words, address) => {
+    const l = world.lang[v][T.GEN], hand = T.handOf(world, l), { ground: color, mark } = SHEETS[hand];
+    const { canvas, c, heading } = await sheet('Can you read this?', color, mark);
+    grain(c, hand, T.rng(world.seed, 'grain', hand));
+    heading();
+    const rows = words.map((m) => T.spellOut(world, world.lex[v][T.GEN][m])), top = 236, step = (TALL - 218 - 24 - top) / rows.length;
+    const a = Math.min((WIDE - EDGE * 2) / Math.max(...rows.map((r) => r.length)), step / 1.2, 330);
+    rows.forEach((signs, i) => signs.forEach((e, k) => press(c, T.letterFilm(world, l, e.id), hand, mark, T.COPIES, a * 0.86, EDGE + k * a, top + i * step + (step - a * 0.86) / 2 + a * 0.06, e.dot)));
+    return finish(canvas, c, '', 'Every letter was once a picture', address);
   };
 
   T.drawCard = async (world, name, proto, seed) => {

@@ -63,6 +63,7 @@
     if (hash === '#write') return { seed: START, strokes: [], sent: 'write' };
     const f = /^#?read-(\d{1,6})-(\d{1,3})((?:-\d{1,2}){0,4})$/.exec(hash);
     if (f) return { seed: f[1], strokes: [], sent: [+f[2], f[3].split('-').slice(1).map(Number)] };
+    if (/^#read\b/.test(hash)) return { seed: START, strokes: [], sent: 'lost' };
     const q = /^#?isle-(\d{1,6})(?:-([0-9a-z]+))?$/.exec(hash);
     if (!q) return null;
     const pts = (q[2] || '').match(/.{3}/g) || [];
@@ -217,10 +218,31 @@
   const FINDS = { stone: 'a stone', clay: 'a clay tablet', leaf: 'a palm leaf', brush: 'a painted board', pen: 'a scrap of paper' };
   const thing = (v) => FINDS[T.handOf(world, world.lang[v][G])];
   const NOTE = 4;
-  const blankNote = (v) => ({ v, words: [], note: true, writing: true });
-  const showFind = () => $('find').scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'start' });
+  const seats = () => Object.keys(FINDS).map((h) => living().map((l) => T.seatOf(world, l)).find((v) => T.handOf(world, world.lang[v][G]) === h)).filter((v) => v !== undefined);
+  const easiest = () => seats().find((v) => T.handOf(world, world.lang[v][G]) === 'brush') ?? seats()[0];
+  const blankNote = (v = easiest()) => ({ v, words: [], note: true, writing: true });
+  const showFind = () => (alone ? scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' }) : $('find').scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'start' }));
+
+  // A note fills the page by itself; the island comes back when it is closed.
+  const TITLE = document.title;
+  let alone = false;
+  const setAlone = (on) => {
+    document.body.classList.toggle('alone', on);
+    document.title = on ? 'A note in unknown letters' : TITLE;
+    if (on === alone) return;
+    alone = on;
+    const noted = /^#(read|write)/.test(location.hash);
+    if (on && !noted) history.pushState(null, '', '#write');
+    if (on) return;
+    if (noted) history.replaceState(null, '', '#' + encode());
+    view.resize();
+    drawMap(true);
+    drawTree();
+    scrollTo({ top: 0 });
+  };
   const turnFind = (find, up) => {
     state.find = find;
+    setAlone(!!find && (alone || find.note));
     drawFind();
     if (find) $('find').focus({ preventScroll: true });
     if (up) showFind();
@@ -234,12 +256,28 @@
     const cost = (q) => Math.abs(q.signs[q.m].length - size) + (thing(q.v) === thing(at) ? 1.5 : 0) + (world.lang[q.v][G] === world.lang[at][G] ? 1 : 0) + (known.includes(q.m) ? 4 : 0);
     return world.lex.map((x, v) => v !== at && !state.read.includes(v) && T.makeFind(world, v)).filter(Boolean).sort((a, b) => cost(a) - cost(b))[0]?.v;
   };
-  const otherHand = (v) => {
-    const hands = living().map((l) => T.seatOf(world, l)).filter((u, i, all) => all.findIndex((x) => thing(x) === thing(u)) === i);
-    return hands[(hands.findIndex((u) => thing(u) === thing(v)) + 1) % hands.length];
+  const linkOf = ({ v, words, note }) => `https://islandoftongues.com/#read-${[state.seed, v, ...(note ? words : [])].join('-')}`;
+  const letterTo = (n) => `I wrote you ${n === 1 ? 'one word' : `${count(n)} words`} in letters you have never seen. Can you read ${n === 1 ? 'it' : 'them'}?`;
+  let picture = null;
+  const pictureOf = (find) => {
+    const url = linkOf(find);
+    if (picture?.url !== url) picture = { url, file: T.drawNote(world, find.v, find.words, url.slice(8)).then((blob) => new File([blob], 'note.png', { type: 'image/png' })) };
+    return picture.file;
+  };
+  const sendPicture = async () => {
+    const find = state.find, said = $('find').querySelector('.sent'), file = await pictureOf(find);
+    if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
+      try { await navigator.share({ files: [file], text: `${letterTo(find.words.length)} ${linkOf(find)}` }); return; } catch (e) { if (e.name === 'AbortError') return; }
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(file);
+    a.download = file.name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 9000);
+    said.textContent = 'The picture is saved. The address to answer at is written on it.';
   };
   const sendFind = async (text) => {
-    const { v, words, note } = state.find, url = `https://islandoftongues.com/#read-${[state.seed, v, ...(note ? words : [])].join('-')}`, said = $('find').querySelector('.sent');
+    const url = linkOf(state.find), said = $('find').querySelector('.sent');
     if (navigator.share && matchMedia('(pointer: coarse)').matches) {
       try { await navigator.share({ text, url }); return; } catch (e) { if (e.name === 'AbortError') return; }
     }
@@ -258,36 +296,50 @@
       if (!s) return `<p>In ${place(here)} somebody found ${thing(here)} with one word on it.</p><button type="button" ${act(() => turnFind(readFind(here), true))}>Can you read it?</button>${write(here, 'Write to a friend')}`;
       const { v, words, note } = s, l = world.lang[v][G], hand = T.handOf(world, l), lex = world.lex[v][G], signs = words.map((m) => T.spellOut(world, lex[m]));
       const line = (list, at) => list.map((e) => inked(l, e, at)).join('');
-      const close = `<button type="button" ${act(() => turnFind(null))}>Close</button>`;
+      const close = alone ? '' : `<button type="button" ${act(() => turnFind(null))}>Close</button>`;
+      const home = alone ? `<p>The island is invented. Its first people all spoke one language. <button type="button" class="bare" ${act(() => turnFind(null))}>See what became of it</button></p>` : '';
       const sent = '<p class="meta sent" role="status"></p>';
       const slab = (inside, cls = '', label = '') => `<div class="slab ${cls}" data-hand="${hand}"${label ? ` role="img" aria-label="${label}"` : ''}>${inside}</div>`;
 
       if (s.writing) {
         const change = (list) => act((b) => {
-          const y = b.closest('.words')?.scrollTop;
-          turnFind({ ...s, words: list });
-          if (y !== undefined) $('find').querySelector('.words').scrollTop = y;
+          const m = b.dataset.m;
+          turnFind({ ...s, words: list, lost: false });
+          if (m) box.querySelector(`[data-m="${m}"]:not(:disabled)`)?.focus({ preventScroll: true });
         });
-        const other = otherHand(v);
-        return `<h3>Write to a friend</h3>
-          <p>Choose up to ${count(NOTE)} words. Your friend gets them in the letters of ${place(v)}, on ${thing(v)}, and has to read them.</p>
-          ${slab(words.length ? signs.map((x) => `<div class="part"><span>${line(x, G)}</span></div>`).join('') : '<p>Nothing is written here yet. How about “bear ask honey”?</p>')}
-          <p class="verdict">${words.length ? `“${words.map(word).join(' ')}”` : '&nbsp;'}</p>
-          <div class="acts"><button type="button" class="solid" ${words.length ? '' : 'disabled'} ${act(() => sendFind('I wrote you something. Can you read it?'))}>Send it</button>${words.length ? `<button type="button" ${change(words.slice(0, -1))}>Remove the last word</button>` : ''}${other === v ? '' : `<button type="button" ${act(() => turnFind({ ...s, v: other, words: words.filter((m) => T.decent(world, other, m)) }))}>Use ${thing(other)}</button>`}${close}</div>${sent}
-          <div class="words">${T.MEANINGS.map((x, m) => !T.decent(world, v, m) ? '' : `<button type="button" ${words.length >= NOTE ? 'disabled' : ''} ${change([...words, m])}>${x.id}</button>`).join('')}</div>`;
+        const off = words.length ? '' : 'disabled', handAt = (u) => T.handOf(world, world.lang[u][G]);
+        const says = words.map(word).join(' '), ideas = T.IDEAS.filter((q) => q.split(' ').every((w) => T.decent(world, v, M[w]))), at = ideas.indexOf(says);
+        const idea = ideas.length && (at >= 0 || !words.length) ? `<button type="button" class="bare idea" ${act(() => {
+          turnFind({ ...s, words: ideas[at < 0 ? Math.floor(Math.random() * ideas.length) : (at + 1) % ideas.length].split(' ').map((w) => M[w]), lost: false });
+          box.querySelector('.idea')?.focus({ preventScroll: true });
+        })}>${at < 0 ? 'Give me an idea' : 'Another idea'}</button>` : '';
+        if (words.length) setTimeout(() => { if (state.find === s) pictureOf(s); }, 500);
+        return `${s.lost ? '<p class="lure">This link is not complete. Ask your friend to send it again, or write something yourself.</p>' : ''}
+          <h1>${s.reply ? 'Write back' : 'Write a note your friend has to decode'}</h1>
+          ${s.reply ? `<p class="lure">Your friend wrote “${s.reply}”.</p>` : ''}
+          <p class="lure said-so">${words.length ? `<span>“${says}”</span>` : ''}${idea}</p>
+          ${slab(words.length ? signs.map((x) => `<div class="part"><span>${line(x, G)}</span></div>`).join('') : `<p>Choose up to ${count(NOTE)} of the words below.</p>`)}
+          <div class="acts"><button type="button" class="solid" ${off} ${act(() => sendFind(letterTo(words.length)))}>Send it</button><button type="button" ${off} ${act(sendPicture)}>${matchMedia('(pointer: coarse)').matches ? 'Send a picture' : 'Save a picture'}</button><button type="button" ${off} ${change(words.slice(0, -1))}>Undo</button></div>${sent}
+          <p>${words.length >= NOTE ? 'The note is full. Undo takes the last word away. ' : ''}Each letter was once a picture. Your friend sees the old pictures too, and works the words out from them.</p>
+          <div class="chips" role="group" aria-label="What it is written on">${seats().map((u) => `<button type="button" data-hand="${handAt(u)}" aria-pressed="${thing(u) === thing(v)}" ${act(() => turnFind({ ...s, v: u, words: words.filter((m) => T.decent(world, u, m)) }))}>${LOOKS[handAt(u)]}</button>`).join('')}</div>
+          <div class="words">${T.MEANINGS.map((x, m) => !T.decent(world, v, m) ? '' : `<button type="button" data-m="${m}" ${words.length >= NOTE ? 'disabled' : ''} ${change([...words, m])}>${x.id}</button>`).join('')}</div>
+          ${home}`;
       }
 
-      const g = G - s.back * 20, title = note ? `<h3>Somebody wrote to you on ${thing(v)}</h3>` : `<h3>${cap(thing(v))} from ${place(v)}</h3>`;
-      if (s.at >= words.length) {
+      const g = G - s.back * 20, solved = s.at >= words.length, says = words.map(word).join(' ');
+      const title = alone ? `<h1>${solved ? `“${says}”` : 'Can you read this?'}</h1>` : `<h3>${cap(thing(v))} from ${place(v)}</h3>`;
+      if (solved) {
         const helped = [s.back ? `with letters from the year ${year(g)}` : '', s.missed ? `after ${plural(s.missed, 'wrong word')}` : ''].filter(Boolean).join(', ');
-        const more = note ? here : nextFind();
+        const more = note ? undefined : nextFind();
         return `${title}
           ${slab(signs.map((x, i) => `<div class="part">${note ? `<em>${word(words[i])}</em>` : ''}<span>${x.map((e) => `<div>${inked(l, e, G)}${inked(l, e, T.LETTERS_FROM)}<b>${letter(e.as)}</b><small>${e.id}</small></div>`).join('')}</span></div>`).join(''), 'solved')}
-          <div class="said">${ear(act, () => words.map((m) => ({ w: lex[m], voice: voice(v), gap: 0.2 })), 'Listen')}<p class="verdict">It says ${note ? '' : `${form(lex[words[0]])}, `}“${words.map(word).join(' ')}”. You read it ${helped || 'at first sight'}.</p></div>
-          <p>These are the letters as people in ${place(v)} write them. Below each is the picture it was in the year ${year(T.LETTERS_FROM)}.${note ? ' The island is invented. Its first people all spoke one language, and the map above shows what became of it.' : ''}</p>
+          <div class="said">${ear(act, () => words.map((m) => ({ w: lex[m], voice: voice(v), gap: 0.2 })), 'Listen')}<p class="verdict">${note ? '' : `It says ${form(lex[words[0]])}, “${says}”. `}You read it ${helped || 'at first sight'}.</p></div>
+          <p>These are the letters as people in ${place(v)} write them. Below each is the picture it was in the year ${year(T.LETTERS_FROM)}. Scribes copied the pictures for 1,500 years, each from the copy before.</p>
           ${state.read.length ? `<p class="meta">You have read ${plural(state.read.length, 'word')} on this island.</p>` : ''}
-          <div class="acts">${note && shared ? `<button type="button" class="solid" ${act(() => turnFind(blankNote(v), true))}>Write back</button>` : ''}${more === undefined ? '' : `<button type="button" ${note ? '' : 'class="solid"'} ${act(() => turnFind(readFind(more), true))}>Read ${thing(more)} from ${place(more)}</button>`}${note ? '' : write(v, 'Write to a friend')}${close}</div>${sent}`;
+          <div class="acts">${note && shared ? `<button type="button" class="solid" ${act(() => turnFind({ ...blankNote(v), reply: says }, true))}>Write back</button>` : ''}${more === undefined ? '' : `<button type="button" class="solid" ${act(() => turnFind(readFind(more), true))}>Read ${thing(more)} from ${place(more)}</button>`}${note ? '' : write(v, 'Write to a friend')}${close}</div>${sent}
+          ${home}`;
       }
+      const older = s.back < 3 ? `<button type="button" ${act(() => { s.back++; turnFind(s, alone); })}>${alone ? 'Too hard? See the letters of' : 'Show them as in'} the year ${year(g - 20)}</button>` : '<span>This is how the letters began.</span>';
       const q = T.makeFind(world, v, note ? words[s.at] : -1);
       const pick = (m) => act(() => {
         const right = m === q.m;
@@ -296,12 +348,12 @@
       });
       return `${title}
         ${slab(signs.map((x, i) => `<div class="part${i === s.at ? '' : ' dim'}"><span>${line(x, g)}</span>${i < s.at ? `<em>${word(words[i])}</em>` : ''}</div>`).join(''), '', `${plural(words.length, 'word')} in the letters of ${langName(l)}`)}
-        <div class="acts">${s.back < 3 ? `<button type="button" ${act(() => { s.back++; turnFind(s); })}>Show them as in the year ${year(g - 20)}</button>` : '<span>This is how the letters began.</span>'}</div>
+        ${alone ? '' : `<div class="acts">${older}</div>`}
         <p>Each letter grew out of one of these pictures and stands for the sound under it.${q.table.some((e) => e.dot) ? ' With a dot it is another sound.' : ''}</p>
-        <ul class="table">${q.table.map((e) => `<li>${inked(l, e, T.LETTERS_FROM)}<b>${[...new Set(e.sounds.map(letter))].join(', ')}</b><small>${e.id}</small></li>`).join('')}</ul>
+        <ul class="table">${q.table.map((e) => `<li>${inked(l, e, T.LETTERS_FROM)}<b${e.sounds.length > 1 ? ' class="many"' : ''}>${[...new Set(e.sounds.map(letter))].join(', ')}</b><small>${e.id}</small></li>`).join('')}</ul>
         <h4>${words.length > 1 ? `What does the ${['first', 'second', 'third', 'fourth'][s.at]} word say?` : 'Which word is it?'}</h4>
         <div class="guesses">${q.options.map((m) => (s.wrong.includes(m) ? `<div class="miss" data-hand="${hand}"><small>${word(m)} would be</small><span>${line(q.signs[m], g)}</span></div>` : `<button type="button" ${pick(m)} aria-label="${T.plain(lex[m].s)}, ${word(m)}"><span class="form" lang="und">${q.signs[m].map((e) => `<span>${letter(e.as)}</span>`).join('')}</span><small>${word(m)}</small></button>`)).join('')}</div>
-        <div class="acts">${shared ? `<button type="button" ${act(() => sendFind('Can you read this?'))}>Send it to a friend</button>` : ''}${close}</div>${sent}`;
+        <div class="acts">${alone ? older : `${shared ? `<button type="button" ${act(() => sendFind('Can you read this?'))}>Send it to a friend</button>` : ''}${close}`}</div>${sent}`;
     });
   };
 
@@ -662,20 +714,23 @@
     drawName();
     drawGame();
     waitAbc();
-    if (state.sent === 'write' || (state.sent && world.lex[state.sent[0]]?.[G])) {
-      if (state.sent !== 'write') state.village = state.sent[0];
-      state.find = state.sent === 'write' ? blankNote(state.village) : readFind(...state.sent);
+    if (state.sent) {
+      const got = Array.isArray(state.sent) && world.lex[state.sent[0]]?.[G] ? readFind(...state.sent) : null;
+      state.find = got || { ...blankNote(), lost: state.sent !== 'write' };
+      state.village = state.find.v;
+      setAlone(true);
       drawFind();
       moment();
       drawLife();
-      if (state.find) requestAnimationFrame(() => $('find').scrollIntoView({ block: 'start' }));
-    }
+      scrollTo({ top: 0 });
+    } else setAlone(false);
     state.sent = undefined;
     $('seed').value = state.seed;
     $('footseed').textContent = state.seed;
     $('nvillages').textContent = world.lex.filter((x) => x[G]).length;
   };
   const rebuild = (same = false) => {
+    const sent = !!state.sent;
     stop();
     $('map').classList.add('busy');
     $('status').textContent = 'Working out 2,000 years again.';
@@ -687,7 +742,7 @@
       newRound(0);
       showAll();
       $('map').classList.remove('busy');
-      if (location.hash !== '#' + encode()) location.hash = encode();
+      if (!sent && location.hash !== '#' + encode()) location.hash = encode();
     }, 40);
   };
   const bestVillage = () => T.seatOf(world, living()[0]);
@@ -732,9 +787,9 @@
       state.strokes = [];
       rebuild();
     };
-    $('writenote').onclick = () => { if (!state.strokes.length) state.find = blankNote(settledAt(state.village)); drawFind(); showFind(); };
+    $('writenote').onclick = document.querySelector('.lead a').onclick = (e) => { e.preventDefault(); if (state.strokes.length) { $('status').textContent = 'Notes can only be written on an island you have not reshaped.'; go('island'); } else turnFind(blankNote(), true); };
     $('fresh').onclick = () => { state.seed = String(1 + Math.floor(Math.random() * 9999)); state.strokes = []; rebuild(); };
-    $('home').onclick = (e) => { e.preventDefault(); scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' }); };
+    $('home').onclick = (e) => { e.preventDefault(); if (alone) turnFind(null); scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' }); };
     document.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => go(b.dataset.go); });
     $('board').addEventListener('keydown', (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey || !round || state.game.done) return;
@@ -744,6 +799,7 @@
     });
     addEventListener('hashchange', () => {
       const q = decode(location.hash);
+      if (alone && !q?.sent) turnFind(null);
       if (!q || location.hash === '#' + encode()) return;
       Object.assign(state, q);
       rebuild();

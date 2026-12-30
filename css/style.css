@@ -173,6 +173,7 @@ button.stop:hover:not(:disabled) { background: var(--c); box-shadow: 0 0 0 3px v
 .table li { display: grid; justify-items: center; align-content: end; line-height: 1.2; }
 .table svg { width: 38px; display: block; }
 .table small { font-size: 13.5px; }
+.table .many { font-size: 16px; line-height: 26px; white-space: nowrap; }
 .guesses .form span + span::before { content: "·"; opacity: .45; padding-inline: 2px; }
 
 #tree { display: block; width: 100%; min-width: 700px; }
@@ -345,5 +346,33 @@ blockquote p { font: 400 clamp(32px, 5vw, 56px)/1.1 var(--form); max-width: none
   .list li { grid-template-columns: 44px minmax(0, 1fr); }
   .list li > :last-child { grid-column: 2; }
   .slot { width: 48px; height: 58px; font-size: 28px; }
+}
+.maker { display: none; }
+.alone main > :not(#island), .alone .lead, .alone .legend, .alone .chart > :not(#find), .alone .top nav, .alone #isle, .alone .end > :not(.maker) { display: none !important; }
+.alone .maker { display: block; }
+.alone .hero { display: block; min-height: 80svh; padding-top: 6px; }
+.alone #find { margin: 0; padding: 0; border: 0; background: none; gap: 14px; }
+.alone #find h1 { min-height: 0; font-size: clamp(34px, 6vw, 72px); }
+.alone .slab { justify-self: stretch; min-height: 132px; align-content: center; }
+.alone .slab p { font-size: 18px; }
+.alone .slab svg { width: clamp(30px, 9.5vw, 84px); }
+.alone .slab.solved { align-items: start; padding-block: 28px 40px; }
+.alone .slab.solved svg + svg { width: clamp(26px, 7vw, 48px); }
+.alone .words { max-height: none; }
+.alone .words button, .alone .guesses button { background: var(--paper); }
+.alone .sent:empty { display: none; }
+.alone .lure { font-size: 19px; font-weight: 600; }
+.said-so { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; min-height: 44px; }
+.alone .idea { min-height: 44px; font-size: 17px; }
+.alone .chips { margin: 0; gap: 6px; }
+.alone .chips button { padding: 0 10px; }
+.alone .chips [data-hand] { background: var(--ground); color: var(--mark); border-color: #0b2730; }
+.alone .chips [aria-pressed=true] { box-shadow: 0 0 0 3px var(--red); }
+@media (max-width: 639px) {
+  .alone .slab:has(.dim) { gap: 8px 22px; padding-block: 16px; }
+  .alone .part.dim svg { width: 19px; }
+  .alone .part.dim span { gap: 2px; }
+  .alone .part.dim em { font-size: 17px; }
+  .alone .part:not(.dim):not(:only-child) { flex-basis: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }

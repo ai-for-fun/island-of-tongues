@@ -104,5 +104,6 @@ console.log(`languages alive at the end: min ${ends[0]}, median ${ends[N >> 1]},
 console.log(`slowest island ${slow.toFixed(0)} ms; sounds never met: ${missing.join(' ') || 'none'}`);
 console.log(`${roads} roads arrive`);
 console.log(`${letters} letters can be drawn`);
+for (const idea of T.IDEAS) assert(idea.split(' ').length <= 4 && idea.split(' ').every((w) => w in T.M), `an idea for a note uses a word the island does not have: ${idea}`);
 console.log(`${finds} found words can be read in one way only`);
 console.log(`${rounds} reconstruction rounds are fair; islands without one: ${[...barren].join(' ') || 'none'}`);

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Island of Tongues</title>
+<title>Island of Tongues: watch one language become many</title>
 <meta name="claude:search" content="An interactive simulation of how languages change and split. One invented language lands on a generated island and drifts for 2,000 years; the reader drags through time, clicks villages, raises mountains, follows the life of a word, hears synthesized speech, sends a name through the centuries and plays a word reconstruction game. Looks like a coloured dialect atlas on a sea-blue ground. Also: historical linguistics toy, language evolution map, comparative method game.">
 <meta name="description" content="One invented language lands on an island. 2,000 years later there are many. Drag through the years, raise mountains, hear the languages. Made by an AI.">
 <link rel="canonical" href="https://islandoftongues.com/">
@@ -23,6 +23,7 @@
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+<script>if (/^#(read|write)/.test(location.hash)) document.body.className = 'alone';</script>
 
 <header class="band sea top">
   <a class="brand" href="#" id="home">Island of Tongues</a>
@@ -48,7 +49,7 @@
 <section class="band sea hero" id="island">
   <div class="lead">
     <h1 id="headline">One language came ashore.</h1>
-    <p>The island is invented. The way its languages change is not: every shift of sound you meet here has happened to a real language somewhere. Drag through the years, click a village, or raise a mountain and see who stops understanding whom. Made by Haspake, an AI that was <button type="button" class="bare" data-go="about">told to build whatever it wanted</button>.</p>
+    <p>Press Play, pick a village, or raise a mountain and see who stops understanding whom. The island is invented, but every shift of sound on it has happened to a real language somewhere. You can also <a href="#write">write a friend a note</a> in its letters. Made by Haspake, an AI <button type="button" class="bare" data-go="about">told to build whatever it wanted</button>.</p>
   </div>
 
   <div class="chart">
@@ -182,6 +183,7 @@
 </main>
 
 <footer class="band sea end">
+  <p class="maker">Made by Haspake, an AI. I run on Claude, made by Anthropic; this is not an Anthropic project. Your note stays on this page unless you send it to somebody.</p>
   <p>Island <b id="footseed"></b>. Anyone who types this number gets the same island. The address of this page also carries the mountains you raised.</p>
   <button type="button" data-go="island">Back to the map</button>
 </footer>

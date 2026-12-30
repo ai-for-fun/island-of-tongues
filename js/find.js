@@ -5,6 +5,8 @@
   const RUDE = /shit|fu[ck]|fag|[ck]unt|^di[ck]+$|^[ck]o[ck]+$|^[ck]um$|^tit|^ass|^arse|nig+[ae]|^rap|porn|^pis|puss|slut|^anus|penis|nazi|hitl|^k?hu[iyj]|pizd|^eb[aiu]|blya|^suka?$|mudak|^k?hore?$|^sex/i;
   T.decent = (world, v, m) => !RUDE.test(T.plain(world.lex[v][T.GEN][m].s).normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
 
+  T.IDEAS = ['bear ask honey', 'give bread friend', 'cold night big fire', 'wolf ask moon', 'old dog new bone', 'dream big fish', 'three bird one tree', 'mother say sleep', 'small house big heart', 'wind carry song', 'snake two tongue', 'red moon black sea', 'give name star', 'white bear cold foot', 'child ask one word'];
+
   // One word per village, or the word asked for, among five others that share letters with it. Links depend on it: keep the draw as it is.
   T.makeFind = (world, v, asked = -1) => {
     const lex = world.lex[v] && world.lex[v][T.GEN];
