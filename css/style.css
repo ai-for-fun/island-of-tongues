@@ -144,6 +144,35 @@ button.stop:hover:not(:disabled) { background: var(--c); box-shadow: 0 0 0 3px v
 .meter i { display: block; height: 100%; background: #0b2730; }
 .stop.lost .meter i { background: var(--mapred); }
 
+.find:focus { outline: 0; }
+.slab { display: flex; flex-wrap: wrap; align-items: end; gap: 14px clamp(20px, 5vw, 44px); padding: 20px clamp(16px, 5vw, 28px); background: var(--ground); color: var(--mark); justify-self: start; max-width: 100%; }
+.slab svg { width: clamp(30px, 10vw, 76px); display: block; }
+.part { display: grid; gap: 4px; }
+.part span { display: flex; flex-wrap: wrap; align-items: end; gap: 4px clamp(3px, 1vw, 12px); }
+.part em { font: 700 21px/1.2 var(--head); }
+.part.dim svg { opacity: .4; }
+.words { display: flex; flex-wrap: wrap; gap: 6px; max-height: 340px; overflow-y: auto; padding: 3px; }
+.words button { padding: 0 11px; font-weight: 500; }
+.slab[data-hand=stone] { clip-path: polygon(2% 6%, 30% 0, 62% 4%, 97% 1%, 100% 42%, 97% 95%, 70% 100%, 36% 96%, 3% 100%, 0 55%); }
+.slab[data-hand=clay] { border-radius: 22px 18px 26px 16px; }
+.slab[data-hand=leaf] { border-radius: 50px / 50%; padding-inline: 48px; }
+.slab[data-hand=brush] { border-block: 7px solid #6e5a50; }
+.slab[data-hand=pen] { clip-path: polygon(0 0, 100% 2%, 98% 30%, 100% 60%, 97% 100%, 60% 97%, 30% 100%, 1% 96%); }
+.slab.solved span div { display: grid; justify-items: center; line-height: 1.2; }
+.slab.solved svg + svg { width: clamp(30px, 7vw, 48px); opacity: .75; margin-top: 6px; }
+.find h4 { margin: 4px 0 0; font: 700 19px/1.2 var(--head); }
+.find b { font: 700 22px/1.2 var(--form); }
+.guesses { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.guesses > * { display: grid; align-content: center; min-height: 66px; padding: 5px 10px; text-align: start; font-weight: 400; }
+.guesses .form { font-size: 25px; line-height: 1.2; overflow-wrap: anywhere; }
+.guesses small, .table small { font-size: 14.5px; line-height: 1.25; }
+.miss { background: var(--ground); color: var(--mark); }
+.miss span { display: flex; flex-wrap: wrap; gap: 2px; align-items: end; }
+.miss svg { width: 25px; }
+.table { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 10px 6px; }
+.table li { display: grid; justify-items: center; align-content: end; line-height: 1.2; }
+.table svg { width: 42px; display: block; }
+
 #tree { display: block; width: 100%; min-width: 700px; }
 .tick line { stroke: var(--foam); stroke-opacity: .28; }
 #tree text { fill: var(--foam); font: 500 15px var(--text); }
@@ -283,6 +312,7 @@ blockquote p { font: 400 clamp(32px, 5vw, 56px)/1.1 var(--form); max-width: none
   .steps p { grid-column: 3; }
 }
 @media (min-width: 760px) {
+  .guesses { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .tools { position: relative; z-index: 1; margin-bottom: 0; }
   .map { margin-block: -18px -34px; }
   .status, .time { position: relative; z-index: 1; }

@@ -1,10 +1,10 @@
 const assert = require('assert');
-const T = require('./load.js')('sounds', 'rules', 'lexicon', 'land', 'history', 'road', 'voice', 'game', 'scribes', 'alphabet');
+const T = require('./load.js')('sounds', 'rules', 'lexicon', 'land', 'history', 'road', 'voice', 'game', 'scribes', 'alphabet', 'find');
 const N = +process.argv[2] || 100;
 const seen = new Set();
 const ends = [];
 const barren = new Set();
-let steps = 0, slow = 0, rounds = 0, roads = 0, letters = 0;
+let steps = 0, slow = 0, rounds = 0, roads = 0, letters = 0, finds = 0;
 
 for (let n = 1; n <= N; n++) {
   const seed = 'isle-' + n * 37;
@@ -55,6 +55,14 @@ for (let n = 1; n <= N; n++) {
       letters++;
     }
   }
+  for (const v of w.lex.keys()) {
+    const f = v % 5 === n % 5 && T.makeFind(w, v);
+    if (!f) continue;
+    finds++;
+    const written = f.options.map((m) => f.signs[m].map((e) => e.id + e.dot).join());
+    assert(f.options.length === 6 && f.options.includes(f.m) && new Set(written).size === 6, `${seed}: the word found in village ${v} can be read in two ways`);
+    for (const m of f.options) for (const e of f.signs[m]) assert(f.table.some((t) => t.id === e.id && t.dot === e.dot && t.sounds.includes(e.as)), `${seed}: a letter in village ${v} has no picture to compare with`);
+  }
   for (let r = 0; r < 4; r++) {
     const round = T.makeRound(w, r);
     if (!round) { barren.add(seed); continue; }
@@ -68,6 +76,12 @@ for (let n = 1; n <= N; n++) {
 const again = (s) => { const w = T.makeWorld(s); return JSON.stringify([w.lex.map((x) => x[80] && x[80].map((q) => q.s.join(''))), w.langs.map((l) => l.name)]); };
 assert.equal(again('isle-7'), again('isle-7'), 'same number, different island');
 assert.notEqual(again('isle-7'), again('isle-8'));
+
+const home = T.makeWorld('isle-674');
+const found = (v, m) => { const f = T.makeFind(home, v, m); return f && [f.m, f.options]; };
+const drawn = require('crypto').createHash('sha256').update(JSON.stringify([...home.lex.keys()].map((v) => [found(v, -1), found(v, v)]))).digest('hex').slice(0, 16);
+assert.equal(drawn, 'ed40bedec0d1dc3b', 'links to words and notes that people have already sent would show something else');
+for (let m = 0; m < home.BASE; m++) assert.equal(T.makeFind(home, m % 9, m).m, m, 'a note cannot be written with ' + T.MEANINGS[m].id);
 
 const w = T.makeWorld('isle-5');
 for (const name of ['Александр', 'Мария', 'John', 'Zoë', 'Łukasz', 'Нгуен', 'Ελένη', 'Щукин', 'Xi', 'Jo', 'Йосип', 'Christopher']) {
@@ -90,4 +104,5 @@ console.log(`languages alive at the end: min ${ends[0]}, median ${ends[N >> 1]},
 console.log(`slowest island ${slow.toFixed(0)} ms; sounds never met: ${missing.join(' ') || 'none'}`);
 console.log(`${roads} roads arrive`);
 console.log(`${letters} letters can be drawn`);
+console.log(`${finds} found words can be read in one way only`);
 console.log(`${rounds} reconstruction rounds are fair; islands without one: ${[...barren].join(' ') || 'none'}`);

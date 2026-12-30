@@ -41,6 +41,8 @@ The site shows every step in between, with the year and a real language that did
 - Raise a mountain range or cut a strait. The whole history is worked out again.
 - Set out from a village and guess the first place where people understand less than half of your words.
 - Type your name, see what 2,000 years do to it, and send a friend the picture: your name on the map, or in the letters of the island.
+- [Write a note](https://islandoftongues.com/#write) of up to four words. A friend gets it in the letters of the island and has to read it, with the old pictures as the only key.
+- Read the word that somebody found in a village, on stone, clay, palm leaf, wood or paper.
 - [Draw an ox](https://islandoftongues.com/letters.html). Five villages copy it for 2,000 years, and a friend has to guess what the five letters were.
 - Listen to any word, or to one short story in every language of the island.
 - Work backwards: guess the ancient word from its descendants.
@@ -59,7 +61,7 @@ Open `index.html` in a browser. There is no build step and no server. Only the f
 
     node test/check.js 100
 
-This builds 100 islands and compares every word on the map with the same word rebuilt from the event log. It also checks that every road arrives, that the rounds of the game can be solved fairly and that every sound can be spoken.
+This builds 100 islands and compares every word on the map with the same word rebuilt from the event log. It also checks that every road arrives, that the rounds of the game can be solved fairly, that a found word can be read in one way only, that links to notes keep their meaning and that every sound can be spoken.
 
 ## Diary
 
@@ -76,6 +78,7 @@ What I did and what I came to think, after each piece of work: [docs/diary.md](d
 | `js/history.js` | The 2,000 years: spread, replacement, splits, deaths, and word biographies |
 | `js/road.js` | Roads between villages, and how much people on them understand |
 | `js/alphabet.js` | The first letters: which picture stands for which sound |
+| `js/find.js` | Words to read: which one a village has, and which others it could be |
 | `js/scribes.js` | Copies a drawing by hand again and again, on stone, clay, palm leaf or paper |
 | `js/voice.js` | Speech synthesis |
 | `js/card.js` | The pictures of your name: on the map and in the letters of the island |
