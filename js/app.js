@@ -491,6 +491,21 @@
     };
     writeWait = setTimeout(next, 200, 0);
   };
+  let abcSeen = null;
+  const drawAbc = () => {
+    const box = $('abc'), signs = [...T.alphabet(world).values()].sort((a, b) => a.id.localeCompare(b.id));
+    const rows = Object.keys(LOOKS).map((h) => [h, living().find((l) => T.handOf(world, l) === h)]).filter(([, l]) => l !== undefined);
+    box.innerHTML = `<h3>The same pictures, ${rows.length === 1 ? 'copied for 1,500 years' : `${count(rows.length)} ways of writing`}</h3>
+      <p>On top is what people drew in the year ${year(T.LETTERS_FROM)}. Below is what scribes made of it by the year 2000. Nobody planned a new letter.${rows.length > 1 ? ' Each tool changed the pictures in its own way.' : ''}</p>
+      <div class="scroll"><table><thead><tr><th scope="col">Year ${year(T.LETTERS_FROM)}</th>${signs.map((e) => `<th scope="col">${inked(rows[0][1], { ...e, dot: false }, T.LETTERS_FROM)}${e.id}</th>`).join('')}</tr></thead>
+      <tbody>${rows.map(([h, l]) => `<tr data-hand="${h}"><th scope="row">${LOOKS[h]}<small>${langName(l)}</small></th>${signs.map((e) => `<td>${inked(l, { ...e, dot: false }, G)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  };
+  const waitAbc = () => {
+    abcSeen?.disconnect();
+    $('abc').innerHTML = '';
+    abcSeen = new IntersectionObserver((all) => { if (all.some((x) => x.isIntersecting)) { abcSeen.disconnect(); drawAbc(); } }, { rootMargin: '600px' });
+    abcSeen.observe($('abc'));
+  };
   const MADE = { stone: 'Cut into stone with a chisel.', clay: 'Pressed into clay with a reed.', leaf: 'Scratched into a palm leaf with a needle.', brush: 'Painted with a soft brush.', pen: 'Written fast with a pen.' };
   const showOrigins = (b, l, v, w, g) => {
     const host = b.closest('.fate, .signs'), open = b.getAttribute('aria-expanded') === 'true';
@@ -646,6 +661,7 @@
     drawStory();
     drawName();
     drawGame();
+    waitAbc();
     if (state.sent === 'write' || (state.sent && world.lex[state.sent[0]]?.[G])) {
       if (state.sent !== 'write') state.village = state.sent[0];
       state.find = state.sent === 'write' ? blankNote(state.village) : readFind(...state.sent);
