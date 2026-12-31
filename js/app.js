@@ -12,7 +12,7 @@
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
   const state = { seed: START, strokes: [], gen: G, m: M.sun, village: 0, mode: 'plain', wave: -1, lang: -1, name: 'Alexander', tool: 'look', allDead: false, game: null, trip: null, find: null, read: [] };
-  const baseCounts = {};
+  let base = {};
   let world, view, tree, timer = 0;
 
   const W = (w) => T.write(w, state.mode);
@@ -145,6 +145,24 @@
     if (innerWidth < 760) go('map');
     else $('mine').scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'end' });
   };
+  const landWord = (strokes) => {
+    const up = strokes.flat().filter((p) => p[2] > 0).length;
+    return up === strokes.flat().length ? 'the new mountains' : up ? 'the changes' : 'the new water';
+  };
+  const before = () => {
+    const g = state.gen, v = state.village, old = base.world;
+    return state.strokes.length && old.lex[v][g] ? old.lex.map((x, u) => (u !== v && x[g] && world.lex[u][g] ? T.understood(old, v, u, g) : null)) : null;
+  };
+  const cutOff = (was, know, u) => was && was[u] !== null && was[u] >= 0.5 && know[u] < 0.5;
+  const compared = (know) => {
+    const was = before(), what = landWord(state.strokes);
+    if (!was) return '';
+    const all = know.map((k, u) => u), lost = all.filter((u) => cutOff(was, know, u)).length, won = all.filter((u) => was[u] !== null && was[u] < 0.5 && know[u] >= 0.5).length;
+    const numbers = lost ? ` On the map, 7→1 means seven of ten words known without ${what}, one with ${what === 'the new water' ? 'it' : 'them'}. Five are enough here.` : ' The numbers show how many of ten words people there know. Five are enough here.';
+    if (!lost && !won) return ` <b>Without ${what} it would be the same villages.</b>${numbers}`;
+    return `${lost ? ` <b>${cap(count(lost))} more would without ${what}.</b>` : ''}${numbers}${won ? ` ${cap(count(won))} of them ${won === 1 ? 'understands' : 'understand'} only with ${what}: new land changes who meets whom, so chance falls differently everywhere.` : ''}`;
+  };
+  const NORWAY = `<details><summary>Do mountains really do this?</summary><p>In Norway they did. In 1900 the quickest way from Bergen to Bø led around the mountains, by steamship, train and horse carriage, and took 60 hours. In 2000 it was 6 hours by car. A study of 15 Norwegian dialects found that the differences between them fit the travel times of 1900 better than those of 2000. The roads are new, but the way people speak still remembers the old journey.</p><p>I tried the same on 40 of my islands. On 37 of them the length of the way around told more about two villages than the straight line between them. I built them so that words travel with people, and 2,000 years of luck did not hide it. A single ridge promises little, though. I drew one down the middle of 25 islands. Villages that now had a much longer way to each other shared about one word in ten less, but chance alone often moves more than that. The ridge in the first paragraph is one that worked very well.</p><p class="meta">Charlotte Gooskens, “Traveling time as a predictor of linguistic distance”, 2005.</p></details>`;
   const drawNear = () => {
     const g = state.gen, v = state.village, know = grasp();
     fill($('mine'), (act) => {
@@ -155,13 +173,15 @@
         const n = good.length, all = n === rest.length;
         text = `<b>Year ${year(g)}: ${!rest.length ? `${place(v, g)} is the only village.` : `${all ? 'the whole island understands' : n ? (n === 1 ? 'one other village understands' : `${count(n)} other villages understand`) : 'no other village understands'} people from ${place(v, g)}${timer ? '' : ', the red dot'}.`}</b>`;
         if (!timer && rest.length) {
-          text += ' The numbers show how many of ten words people there know. Five are enough here.';
-          if (abroad) text += ` ${cap(count(abroad))} of these villages ${abroad === 1 ? 'speaks' : 'speak'} what the map counts as another language.`;
-          if (lost) text += ` ${cap(count(lost))} ${lost === 1 ? 'village' : 'villages'} of the same language ${lost === 1 ? 'does' : 'do'} not understand them.`;
-          if (n && !all && !abroad && !lost) text += ' Understanding ends exactly at the border of the language.';
+          const versus = compared(know);
+          text += versus || ' The numbers show how many of ten words people there know. Five are enough here.';
+          if (!versus && abroad) text += ` ${cap(count(abroad))} of these villages ${abroad === 1 ? 'speaks' : 'speak'} what the map counts as another language.`;
+          if (!versus && lost) text += ` ${cap(count(lost))} ${lost === 1 ? 'village' : 'villages'} of the same language ${lost === 1 ? 'does' : 'do'} not understand them.`;
+          if (!versus && n && !all && !abroad && !lost) text += ' Understanding ends exactly at the border of the language.';
         }
       }
-      return `<p>${text}</p>${timer ? '' : `<p class="meta">Choose another village to compare, or raise a mountain next to this one.</p><div class="acts"><button type="button" ${act(() => { state.near = false; moment(); })}>Back to the words</button>${know ? `<button type="button" ${act(sendNear)}>Send this map</button>` : ''}</div><p class="meta sent" role="status"></p>`}`;
+      const swap = state.strokes.length ? `Take ${landWord(state.strokes)} away` : state.held ? `Put ${landWord(state.held)} back` : '';
+      return `<p>${text}</p>${timer ? '' : `<p class="meta">Choose another village to compare, or raise a mountain next to this one.</p><div class="acts">${swap ? `<button type="button" class="solid" ${act(flip)}>${swap}</button>` : ''}<button type="button" ${act(() => { state.near = false; moment(); })}>Back to the words</button>${know ? `<button type="button" ${act(sendNear)}>Send this map</button>` : ''}</div><p class="meta sent" role="status"></p>${NORWAY}`}`;
     });
   };
 
@@ -184,8 +204,8 @@
 
   const drawMap = (still = false) => {
     const { gen, mode, village } = state;
-    const know = grasp();
-    view.draw({ gen, know, tag: know && ((v) => (v === village ? place(v, gen) : String(Math.floor(know[v] * 10 + 1e-9)))), said: (v) => { const w = said(v); return !own || own.any || T.clean(w) ? w : null; }, mode, village, road: road(), wave: state.wave >= 0 ? world.waves[state.wave] : null, theme: colors, still: still || calm.matches });
+    const know = grasp(), was = know && !timer && before(), ten = (k) => String(Math.floor(k * 10 + 1e-9));
+    view.draw({ gen, know, tag: know && ((v) => (v === village ? place(v, gen) : (cutOff(was, know, v) ? ten(was[v]) + '→' : '') + ten(know[v]))), said: (v) => { const w = said(v); return !own || own.any || T.clean(w) ? w : null; }, mode, village, road: road(), wave: state.wave >= 0 ? world.waves[state.wave] : null, theme: colors, still: still || calm.matches });
   };
 
   const headline = () => {
@@ -791,8 +811,8 @@
     fill(box, (act) => {
       const tip = state.tool === 'raise' ? 'Draw a ridge across the map. All 2,000 years are then worked out again.' : state.tool === 'flood' ? 'Draw a channel across the land. All 2,000 years are then worked out again.' : '';
       if (!state.strokes.length) return tip;
-      const was = baseCounts[state.seed];
-      const verdict = now === was ? `Your changes did not alter the number of languages: still ${count(now)}. They are other languages, though.` : `With your changes the island ends up with ${count(now)} living ${now === 1 ? 'language' : 'languages'}. Without them it had ${count(was)}.`;
+      const was = T.langsAt(base.world, G).size;
+      const verdict = now === was ? `The changes to the land did not alter the number of languages: still ${count(now)}. They are other languages, though.` : `With the changes to its land the island ends up with ${count(now)} living ${now === 1 ? 'language' : 'languages'}. Without them it had ${count(was)}.`;
       return `<span>${verdict}</span><button type="button" class="bare" ${act(() => { state.strokes.pop(); rebuild(true); })}>Undo</button><button type="button" class="bare" ${act(() => { state.strokes = []; rebuild(true); })}>Original island</button>`;
     });
   };
@@ -808,9 +828,9 @@
     state.trip = state.find = null;
     state.read = [];
     const edits = state.strokes.flat();
-    if (edits.length && baseCounts[state.seed] === undefined) baseCounts[state.seed] = T.langsAt(T.makeWorld('isle-' + state.seed), G).size;
+    if (edits.length && base.seed !== state.seed) base = { seed: state.seed, world: T.makeWorld('isle-' + state.seed) };
     world = T.makeWorld('isle-' + state.seed, edits);
-    if (!edits.length) baseCounts[state.seed] = T.langsAt(world, G).size;
+    if (!edits.length) base = { seed: state.seed, world };
     world.colors = T.colorsOf(world);
     follow();
     if (!world.lex[state.village] || !world.lex[state.village][G]) state.village = 0;
@@ -845,8 +865,15 @@
     $('footseed').textContent = state.seed;
     $('nvillages').textContent = world.lex.filter((x) => x[G]).length;
   };
-  const rebuild = (same = false) => {
+  const flip = () => {
+    const held = state.strokes.length ? state.strokes : null;
+    state.strokes = held ? [] : state.held;
+    history.replaceState(null, '', '#' + encode());
+    rebuild(true, held);
+  };
+  const rebuild = (same = false, held = null) => {
     const sent = !!state.sent;
+    state.held = held;
     stop();
     $('map').classList.add('busy');
     $('status').textContent = 'Working out 2,000 years again.';
@@ -859,7 +886,8 @@
       newRound(0);
       showAll();
       $('map').classList.remove('busy');
-      if (!sent && location.hash !== '#' + encode()) location.hash = encode();
+      if (/\.who-/.test(location.hash) || (!location.hash && encode() === `isle-${START}`)) history.replaceState(null, '', '#' + encode());
+      else if (!sent && location.hash !== '#' + encode()) location.hash = encode();
     }, 40);
   };
   const bestVillage = () => T.seatOf(world, living()[0]);
@@ -915,7 +943,7 @@
       state.strokes = [];
       rebuild();
     };
-    $('writenote').onclick = document.querySelector('.lead a').onclick = (e) => { e.preventDefault(); if (state.strokes.length) { $('status').textContent = 'Notes can only be written on an island you have not reshaped.'; go('island'); } else turnFind(blankNote(), true); };
+    $('writenote').onclick = document.querySelector('.lead a[href="#write"]').onclick = (e) => { e.preventDefault(); if (state.strokes.length) { $('status').textContent = 'Notes can only be written on an island whose land has not been changed. Press “Original island” first.'; go('island'); } else turnFind(blankNote(), true); };
     $('fresh').onclick = () => { state.seed = String(1 + Math.floor(Math.random() * 9999)); state.strokes = []; rebuild(); };
     $('home').onclick = (e) => { e.preventDefault(); if (alone) turnFind(null); scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' }); };
     document.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => go(b.dataset.go); });
@@ -926,10 +954,10 @@
       if (e.key === 'Backspace') { e.preventDefault(); erase(); $('board').querySelector('.slot.on')?.focus(); }
     });
     addEventListener('hashchange', () => {
-      const q = decode(location.hash) || (!location.hash && state.seed !== START ? { seed: START, strokes: [] } : null);
+      const q = decode(location.hash) || (!location.hash && encode() !== `isle-${START}` ? { seed: START, strokes: [] } : null);
       if (alone && !q?.sent) turnFind(null);
       if (!q || location.hash === '#' + encode()) return;
-      Object.assign(state, q);
+      Object.assign(state, { near: false }, q);
       rebuild();
     });
     const repaint = () => { colors = theme(); drawMap(true); };
