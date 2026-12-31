@@ -82,7 +82,8 @@
   };
   const sendNear = async () => {
     const url = `https://islandoftongues.com/#${encode()}.who-${state.village}-${state.gen}`, note = $('mine').querySelector('.sent');
-    const text = state.strokes.length ? 'I changed the land of an island, and 2,000 years of its languages came out differently. The map shows who understands one village.' : 'An island where one language became many. The map shows who still understands one village.';
+    const was = before(), know = grasp(), lost = was ? know.filter((k, u) => cutOff(was, know, u)).length : 0, what = landWord(state.strokes);
+    const text = lost ? `On this invented island ${count(lost)} ${lost === 1 ? 'village does' : 'villages do'} not understand the people of ${place(state.village, state.gen)} in the year ${year(state.gen)}. Without ${what} ${lost === 1 ? 'it' : 'they'} would. You can take ${what === 'the new water' ? 'it' : 'them'} away and look.` : state.strokes.length ? 'I changed the land of an island, and 2,000 years of its languages came out differently. The map shows who understands one village.' : 'An island where one language became many. The map shows who still understands one village.';
     if (matchMedia('(pointer: coarse)').matches && navigator.share) {
       try { await navigator.share({ text: `${text} ${url}` }); return; } catch (e) { if (e.name === 'AbortError') return; }
     }
