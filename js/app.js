@@ -67,11 +67,26 @@
     const f = /^#?read-(\d{1,6})-(\d{1,3})((?:-\d{1,2}){0,4})$/.exec(hash);
     if (f) return { seed: f[1], strokes: [], sent: [+f[2], f[3].split('-').slice(1).map(Number)] };
     if (/^#read\b/.test(hash)) return { seed: START, strokes: [], sent: 'lost' };
-    const q = /^#?isle-(\d{1,6})(?:-([0-9a-z]+))?$/.exec(hash);
+    const q = /^#?isle-(\d{1,6})(?:-([0-9a-z]+))?(?:\.who-(\d{1,3})-(\d{1,2}))?$/.exec(hash);
     if (!q) return null;
     const pts = (q[2] || '').match(/.{3}/g) || [];
     const stroke = pts.map((p) => { const n = parseInt(p, 36), c = n >> 1; return [c % 132, Math.floor(c / 132), n & 1 ? 1 : -1]; }).filter(([, y]) => y < 88);
-    return { seed: q[1], strokes: stroke.length ? [stroke] : [] };
+    return { seed: q[1], strokes: stroke.length ? [stroke] : [], shown: q[3] ? [+q[3], Math.min(G, +q[4])] : null };
+  };
+  const openShown = () => {
+    const [v, g] = state.shown || [];
+    state.shown = null;
+    if (!world.lex[v]?.[g]) return;
+    Object.assign(state, { near: true, village: v, gen: g, trip: null, wave: -1 });
+    setTimeout(seeNear, 300);
+  };
+  const sendNear = async () => {
+    const url = `https://islandoftongues.com/#${encode()}.who-${state.village}-${state.gen}`, note = $('mine').querySelector('.sent');
+    const text = state.strokes.length ? 'I changed the land of an island, and 2,000 years of its languages came out differently. The map shows who understands one village.' : 'An island where one language became many. The map shows who still understands one village.';
+    if (matchMedia('(pointer: coarse)').matches && navigator.share) {
+      try { await navigator.share({ text: `${text} ${url}` }); return; } catch (e) { if (e.name === 'AbortError') return; }
+    }
+    try { await navigator.clipboard.writeText(`${text} ${url}`); note.textContent = 'Copied. Paste it to a friend.'; } catch { note.textContent = url; }
   };
 
   const theme = () => {
@@ -124,6 +139,9 @@
   const showNear = () => {
     Object.assign(state, { near: true, wave: -1, trip: null });
     moment();
+    seeNear();
+  };
+  const seeNear = () => {
     if (innerWidth < 760) go('map');
     else $('mine').scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'end' });
   };
@@ -135,7 +153,7 @@
         const rest = know.map((k, u) => [k, world.lang[u][g] === world.lang[v][g], u]).filter(([, , u]) => u !== v && world.lex[u][g]);
         const good = rest.filter(([k]) => k >= 0.5), abroad = good.filter(([, same]) => !same).length, lost = rest.filter(([k, same]) => same && k < 0.5).length;
         const n = good.length, all = n === rest.length;
-        text = `<b>Year ${year(g)}: ${!rest.length ? `${place(v, g)} is the only village.` : `${all ? 'the whole island understands' : n ? (n === 1 ? 'one other village understands' : `${count(n)} other villages understand`) : 'no other village understands'} people from ${place(v, g)}.`}</b>`;
+        text = `<b>Year ${year(g)}: ${!rest.length ? `${place(v, g)} is the only village.` : `${all ? 'the whole island understands' : n ? (n === 1 ? 'one other village understands' : `${count(n)} other villages understand`) : 'no other village understands'} people from ${place(v, g)}${timer ? '' : ', the red dot'}.`}</b>`;
         if (!timer && rest.length) {
           text += ' The numbers show how many of ten words people there know. Five are enough here.';
           if (abroad) text += ` ${cap(count(abroad))} of these villages ${abroad === 1 ? 'speaks' : 'speak'} what the map counts as another language.`;
@@ -143,7 +161,7 @@
           if (n && !all && !abroad && !lost) text += ' Understanding ends exactly at the border of the language.';
         }
       }
-      return `<p>${text}</p>${timer ? '' : `<p class="meta">Choose another village to compare, or raise a mountain next to this one.</p><div class="acts"><button type="button" ${act(() => { state.near = false; moment(); })}>Back to the words</button></div>`}`;
+      return `<p>${text}</p>${timer ? '' : `<p class="meta">Choose another village to compare, or raise a mountain next to this one.</p><div class="acts"><button type="button" ${act(() => { state.near = false; moment(); })}>Back to the words</button>${know ? `<button type="button" ${act(sendNear)}>Send this map</button>` : ''}</div><p class="meta sent" role="status"></p>`}`;
     });
   };
 
@@ -837,6 +855,7 @@
       if (!same) { state.gen = G; state.village = 0; state.lang = -1; state.allDead = false; state.peek = false; }
       compute();
       if (!same) state.village = bestVillage();
+      openShown();
       newRound(0);
       showAll();
       $('map').classList.remove('busy');
@@ -853,6 +872,7 @@
     view = T.MapView($('map'), { pick(v) { if (state.trip && v !== state.trip.from) headFor(v); state.village = v; state.peek = true; moment(); drawLife(); }, edit(points) { state.strokes.push(points); rebuild(true); } });
     compute();
     if (!saved || !saved.seed) state.village = bestVillage();
+    openShown();
     const g = saved && saved.game;
     newRound(g ? g.n : 0);
     if (g && round && g.guess.length === round.proto.length) state.game = g;

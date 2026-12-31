@@ -135,6 +135,8 @@ fieldset { border: 0; margin: 0; padding: 0; }
 .myname input { flex: 0 1 240px; }
 #mine { margin-top: 14px; min-height: 162px; display: grid; align-content: start; gap: 10px; background: var(--paper); border: 1.5px solid var(--ink); padding: 14px 18px; }
 #mine p:first-child { min-height: 4.5em; }
+#mine .sent { overflow-wrap: anywhere; }
+#mine .sent:empty { display: none; }
 #mine .form { font-size: 21px; line-height: 1; font-weight: 700; }
 
 .trip { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; font-weight: 500; }
