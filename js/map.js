@@ -1,7 +1,7 @@
 (() => {
   const T = globalThis.T;
   const { W, H } = T.LAND;
-  const NONE = 255, SEA = 254;
+  const NONE = 255, SEA = 254, GRASP = [240, 140, 60];
   const NS = 'http://www.w3.org/2000/svg';
 
   T.PALETTE = ['#f2a7b5', '#f0c24b', '#b9a3e3', '#c3d67a', '#f08c5a', '#8ca9ee', '#8ed3a5', '#e37fb8', '#f5e6b0', '#cf9478', '#e0695f', '#d6c4f5', '#a9b96a', '#f7a73e', '#ffd3bf', '#b8d4f2', '#d9d6c8', '#c98bd0'];
@@ -149,7 +149,7 @@
     const ruler = document.createElement('canvas').getContext('2d');
 
     const labels = () => {
-      const { gen, said, mode, village, road } = last;
+      const { gen, said, tag, mode, village, road } = last;
       const cw = box.clientWidth, k = cw / W, size = cw > 760 ? 17 : cw > 520 ? 15 : 12.5;
       svg.setAttribute('viewBox', `0 0 ${cw} ${H * k}`);
       svg.replaceChildren();
@@ -175,7 +175,7 @@
       }
       for (const { v } of list) {
         const p = world.land.villages[v], x = (p.x + 0.5) * k, y = (p.y + 0.5) * k, me = v === village;
-        const heard = said(v), text = heard ? T.write(heard, mode) : '';
+        const heard = said(v), text = tag ? tag(v) : heard ? T.write(heard, mode) : '';
         const fs = me ? size * 1.3 : size;
         ruler.font = `${me ? 700 : 400} ${fs}px "Gentium Plus", serif`;
         const tw = ruler.measureText(text).width, up = fs * 0.36;
@@ -265,7 +265,7 @@
       draw(view) {
         last = view;
         goal = new Float32Array(world.N * 3);
-        for (let v = 0; v < world.N; v++) { const l = world.lang[v][view.gen]; goal.set(l < 0 ? view.theme.empty : colors[l], v * 3); }
+        for (let v = 0; v < world.N; v++) { const l = world.lang[v][view.gen]; goal.set(l < 0 ? view.theme.empty : view.know ? GRASP.map((c, n) => view.theme.empty[n] + (c - view.theme.empty[n]) * view.know[v] ** 1.6) : colors[l], v * 3); }
         const jump = !now || view.still;
         if (jump) now = goal.slice();
         if (svg) labels();

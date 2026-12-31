@@ -92,8 +92,9 @@
   };
   const said = (v, g = state.gen) => (own ? own.by[v][g] : world.lex[v][g] && world.lex[v][g][state.m]);
   const topic = () => (own ? esc(state.name.trim()) : word(state.m));
-  const show = (m) => { state.m = m; state.own = false; follow(); };
+  const show = (m) => { state.m = m; state.own = state.near = false; follow(); };
   const pickWord = (e) => {
+    state.near = false;
     if (+e.target.value >= 0) show(+e.target.value);
     else if (!$('myname').value.trim()) { e.target.value = state.m; $('myname').focus(); return; }
     else {
@@ -109,7 +110,7 @@
     const box = $('myname');
     if (!T.nameToProto(box.value, world.proto)) { box.setCustomValidity('Type at least one letter from the Latin, Cyrillic or Greek alphabet.'); box.reportValidity(); return; }
     state.name = $('yourname').value = box.value;
-    Object.assign(state, { own: true, wave: -1, trip: null });
+    Object.assign(state, { own: true, near: false, wave: -1, trip: null });
     follow();
     box.blur();
     run(0, G, 210);
@@ -119,9 +120,37 @@
     else $('mine').scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'nearest' });
   };
 
+  const grasp = () => (state.near && world.lex[state.village][state.gen] ? world.lex.map((x, v) => (x[state.gen] ? T.understood(world, state.village, v, state.gen) : 0)) : null);
+  const showNear = () => {
+    Object.assign(state, { near: true, wave: -1, trip: null });
+    moment();
+    if (innerWidth < 760) go('map');
+    else $('mine').scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'end' });
+  };
+  const drawNear = () => {
+    const g = state.gen, v = state.village, know = grasp();
+    fill($('mine'), (act) => {
+      let text = `<b>Year ${year(g)}: nobody lives here yet.</b>`;
+      if (know) {
+        const rest = know.map((k, u) => [k, world.lang[u][g] === world.lang[v][g], u]).filter(([, , u]) => u !== v && world.lex[u][g]);
+        const good = rest.filter(([k]) => k >= 0.5), abroad = good.filter(([, same]) => !same).length, lost = rest.filter(([k, same]) => same && k < 0.5).length;
+        const n = good.length, all = n === rest.length;
+        text = `<b>Year ${year(g)}: ${!rest.length ? `${place(v, g)} is the only village.` : `${all ? 'the whole island understands' : n ? (n === 1 ? 'one other village understands' : `${count(n)} other villages understand`) : 'no other village understands'} people from ${place(v, g)}.`}</b>`;
+        if (!timer && rest.length) {
+          text += ' The numbers show how many of ten words people there know. Five are enough here.';
+          if (abroad) text += ` ${cap(count(abroad))} of these villages ${abroad === 1 ? 'speaks' : 'speak'} what the map counts as another language.`;
+          if (lost) text += ` ${cap(count(lost))} ${lost === 1 ? 'village' : 'villages'} of the same language ${lost === 1 ? 'does' : 'do'} not understand them.`;
+          if (n && !all && !abroad && !lost) text += ' Understanding ends exactly at the border of the language.';
+        }
+      }
+      return `<p>${text}</p>${timer ? '' : `<p class="meta">Choose another village to compare, or raise a mountain next to this one.</p><div class="acts"><button type="button" ${act(() => { state.near = false; moment(); })}>Back to the words</button></div>`}`;
+    });
+  };
+
   const drawMine = () => {
     const box = $('mine'), g = state.gen;
-    box.hidden = !own;
+    box.hidden = !own && !state.near;
+    if (state.near) { drawNear(); return; }
     if (!own) return;
     const at = own.by.map((x, v) => [v, x[g]]).filter(([, w]) => w && (own.any || T.clean(w))).map(([v, w]) => [v, w, T.distance(own.p, w)]).sort((a, b) => a[2] - b[2]);
     const forms = new Set(at.map(([, w]) => T.plain(w.s))).size, near = at[0], far = at.at(-1);
@@ -137,7 +166,8 @@
 
   const drawMap = (still = false) => {
     const { gen, mode, village } = state;
-    view.draw({ gen, said: (v) => { const w = said(v); return !own || own.any || T.clean(w) ? w : null; }, mode, village, road: road(), wave: state.wave >= 0 ? world.waves[state.wave] : null, theme: colors, still: still || calm.matches });
+    const know = grasp();
+    view.draw({ gen, know, tag: know && ((v) => (v === village ? place(v, gen) : String(Math.floor(know[v] * 10 + 1e-9)))), said: (v) => { const w = said(v); return !own || own.any || T.clean(w) ? w : null; }, mode, village, road: road(), wave: state.wave >= 0 ? world.waves[state.wave] : null, theme: colors, still: still || calm.matches });
   };
 
   const headline = () => {
@@ -180,6 +210,7 @@
         <div class="said">${ear(act, () => [{ w, voice: voice(v) }], 'Listen')}<div>“${topic()}”<br>${form(w, 'big')}</div></div>
         <div class="signs">${g < T.LETTERS_FROM ? `<p class="meta">Nobody on the island can write yet.</p>` : `${written(l, v, w, g, T.spellOut(world, w).map((e) => inked(l, e, g)).join(''), act, own ? 'The name' : `The word for ${word(state.m)}`)}<p class="meta">The same word in their letters. Touch them to see the pictures they come from.</p>`}</div>
         <p class="meta">${swatch(l)}<b>${langName(l)}</b>, spoken in ${plural(members(l, g), 'village')}. <button type="button" class="bare" ${act(() => { go('word'); })}>How this word came about</button></p>
+        ${state.near ? '' : `<div><button type="button" ${act(showNear)}>Who understands them?</button></div>`}
         <div><h3>Last changes here</h3>${recent.length ? `<ul class="news">${recent.map((e) => `<li><time>${year(e.gen)}</time><span>${line(e)}</span></li>`).join('')}</ul>` : '<p class="meta">Nothing has changed yet.</p>'}</div>${news}`;
     });
   };
@@ -221,6 +252,7 @@
     const ends = T.farEnds(world, from, state.gen);
     state.trip = { from, to: ends[0] ?? from, ends, at: state.gen, guess: -1 };
     state.wave = -1;
+    state.near = false;
     stop();
     moment();
   };
@@ -245,7 +277,7 @@
     if (box.hidden) return;
     const stops = road();
     fill(box, (act) => {
-      if (!t) return `<p>How far could you walk and still be understood?</p><button type="button" ${act(() => setOut(state.village))}>Set out from ${place(state.village, g)}</button>`;
+      if (!t) return `<p>How far could you walk and still be understood?</p><button type="button" ${act(() => setOut(state.village))}>Set out from ${place(state.village, g)}</button>${state.near ? '' : `<button type="button" ${act(showNear)}>See who understands them</button>`}`;
       const close = `<button type="button" ${act(() => { state.trip = null; moment(); })}>Close</button>`;
       if (!stops) return `<p>There is no such road in year ${year(g)}. Move the year, or choose another village on the map.</p><div class="acts">${close}</div>`;
       const open = t.guess < 0, a = t.from, b = t.to;
@@ -712,7 +744,7 @@
     $('tree').querySelectorAll('[data-l]').forEach((e) => e.classList.toggle('on', +e.dataset.l === world.lang[state.village][state.gen]));
     $('pickword').value = own ? -1 : state.m;
   };
-  const pickWave = (id) => { state.wave = id; moment(); };
+  const pickWave = (id) => { state.wave = id; state.near = false; moment(); };
   const go = (id) => $(id).scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'start' });
 
   const stop = () => {
@@ -727,12 +759,12 @@
     state.gen = from;
     moment();
     $('play').textContent = 'Pause';
-    if (own) $('mine').querySelector('.acts')?.remove();
     timer = setInterval(() => {
       if (state.gen >= to) { stop(); return; }
       state.gen++;
       moment();
     }, pace);
+    drawMine();
   };
   const replay = (w) => run(Math.max(0, w.gen - 1), Math.min(G, Math.max(...w.reached) + 1), 420);
 

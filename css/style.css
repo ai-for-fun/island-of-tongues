@@ -134,7 +134,7 @@ fieldset { border: 0; margin: 0; padding: 0; }
 .myname label { font: 700 22px/1.2 var(--head); margin-inline-end: 4px; }
 .myname input { flex: 0 1 240px; }
 #mine { margin-top: 14px; min-height: 162px; display: grid; align-content: start; gap: 10px; background: var(--paper); border: 1.5px solid var(--ink); padding: 14px 18px; }
-#mine p { min-height: 4.5em; }
+#mine p:first-child { min-height: 4.5em; }
 #mine .form { font-size: 21px; line-height: 1; font-weight: 700; }
 
 .trip { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; font-weight: 500; }
@@ -324,7 +324,7 @@ blockquote p { font: 400 clamp(32px, 5vw, 56px)/1.1 var(--form); max-width: none
   .myname label { flex-basis: 100%; }
   .myname input { flex: 1 1 0; }
   #mine { min-height: 268px; }
-  #mine p { min-height: 7.5em; }
+  #mine p:first-child { min-height: 7.5em; }
   .seg span { padding: 0 9px; font-size: 15.5px; }
   .map { width: calc(100% + 32px); }
   .hero { gap: 12px; }
