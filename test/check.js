@@ -4,7 +4,7 @@ const N = +process.argv[2] || 100;
 const seen = new Set();
 const ends = [];
 const barren = new Set();
-let steps = 0, slow = 0, rounds = 0, roads = 0, letters = 0, finds = 0;
+let steps = 0, slow = 0, rounds = 0, roads = 0, letters = 0, finds = 0, names = 0;
 
 for (let n = 1; n <= N; n++) {
   const seed = 'isle-' + n * 37;
@@ -27,6 +27,13 @@ for (let n = 1; n <= N; n++) {
     }
     assert.equal(word(T.nameTrace(w, v, g).at(-1).w), word(w.names[v][g]), `${seed}: village name ${v} at ${g}`);
     for (const x of w.names[v][g].s) seen.add(x);
+  }
+  const m0 = n % w.BASE, kept = T.follow(w, w.proto.words[m0]);
+  for (const v of w.lex.keys()) for (let g = 0; g <= 80; g += 4) {
+    assert.equal(!!kept[v][g], !!w.lex[v][g], `${seed}: a name in village ${v} at ${g} without people, or people without it`);
+    if (!kept[v][g] || T.wordTrace(w, v, g, m0).some((s) => s.why && s.why.kind === 'word')) continue;
+    assert.equal(word(kept[v][g]), word(w.lex[v][g][m0]), `${seed}: a name does not change like the other words in village ${v} at ${g}`);
+    names++;
   }
   for (const g of [0, 20, 40, 60, 80]) {
     const map = [...T.langsAt(w, g).keys()].sort((a, b) => a - b);
@@ -102,6 +109,7 @@ require('./letters.js');
 console.log(`${N} islands, ${steps} biographies agree with the map`);
 console.log(`languages alive at the end: min ${ends[0]}, median ${ends[N >> 1]}, max ${ends[N - 1]}`);
 console.log(`slowest island ${slow.toFixed(0)} ms; sounds never met: ${missing.join(' ') || 'none'}`);
+console.log(`${names} names on the map changed like the words around them`);
 console.log(`${roads} roads arrive`);
 console.log(`${letters} letters can be drawn`);
 for (const idea of T.IDEAS) assert(idea.split(' ').length <= 4 && idea.split(' ').every((w) => w in T.M), `an idea for a note uses a word the island does not have: ${idea}`);

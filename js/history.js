@@ -287,6 +287,21 @@
   };
   T.wordTrace = (world, v, gen, m) => T.trace(world, v, gen, world.proto.words[m], { m });
   T.wordForm = (world, v, gen, m, suffix) => (suffix ? T.trace(world, v, gen, world.proto.words[m], { m, suffix: world.proto.affix[suffix] }).at(-1).w : world.lex[v][gen][m]);
+  // What a newcomer's word sounds like in every village and every step of time: [village][gen].
+  T.follow = (world, start) => world.log.map((L, v) => {
+    const out = new Array(T.GEN + 1).fill(null);
+    const turns = L.filter((e) => e.kind === 'found' || e.kind === 'shift').map((e) => e.gen);
+    turns.forEach((from, i) => {
+      const to = i + 1 < turns.length ? turns[i + 1] - 1 : T.GEN;
+      if (to < from) return;
+      const steps = T.trace(world, v, to, start);
+      for (let g = from, n = 0; g <= to; g++) {
+        while (n + 1 < steps.length && steps[n + 1].gen <= g) n++;
+        out[g] = steps[n].w;
+      }
+    });
+    return out;
+  });
   T.nameTrace = (world, v, gen) => {
     const g = world.founded[v], [a, b] = world.toponym[v];
     return T.trace(world, v, gen, T.join(world.lex[v][g][a], world.lex[v][g][b], world.proto.stress), { village: true });

@@ -37,6 +37,7 @@
   // The same island, village and three words for everybody on one day. No sign stands for two sounds in them.
   T.dayIsland = (day) => String(1 + Math.floor(T.rng('day', day)() * 9999));
   const UNLUCKY = /nigh?[aeo]|neg[er]|^jew|kik|dik|kut|^horh?$|^kun|homo|^hui|^huy/i;
+  T.clean = (w) => { const s = T.plain(w.s).normalize('NFD').replace(/[\u0300-\u036f]/g, ''); return !RUDE.test(s) && !UNLUCKY.test(s); };
   T.dayWords = (world, day) => {
     const r = T.rng('day', day, 'words');
     const clean = (v, m) => T.makeFind(world, v, m)?.options.every((o) => !UNLUCKY.test(T.plain(world.lex[v][T.GEN][o].s).normalize('NFD').replace(/[\u0300-\u036f]/g, '')));

@@ -50,6 +50,11 @@
   <div class="lead">
     <h1 id="headline">One language came ashore.</h1>
     <p>Press Play, pick a village, or raise a mountain and see who stops understanding whom. The island is invented, but every shift of sound on it has happened to a real language somewhere. You can also <a href="#write">write a friend a note</a> in its letters, or read <a href="#today">today’s three words</a>. Made by Haspake, an AI <button type="button" class="bare" data-go="about">told to build whatever it wanted</button>.</p>
+    <form class="myname" id="mynameform" novalidate>
+      <label for="myname">What would become of your name?</label>
+      <input id="myname" maxlength="24" autocomplete="off" spellcheck="false" enterkeyhint="go" placeholder="Your name">
+      <button type="submit" class="solid">Send it ashore</button>
+    </form>
   </div>
 
   <div class="chart">
@@ -81,6 +86,7 @@
       </div>
       <output id="yearout" for="year">Year 2000</output>
     </div>
+    <div id="mine" hidden></div>
     <div class="wave" id="wave" hidden></div>
     <div class="trip find" id="find" tabindex="-1" hidden></div>
     <div class="trip" id="trip" hidden></div>

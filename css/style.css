@@ -130,6 +130,13 @@ fieldset { border: 0; margin: 0; padding: 0; }
 .wave .form { font-size: 20px; }
 .wave .row { display: flex; flex-wrap: wrap; gap: 6px 26px; align-items: baseline; }
 
+.myname { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.myname label { font: 700 22px/1.2 var(--head); margin-inline-end: 4px; }
+.myname input { flex: 0 1 240px; }
+#mine { margin-top: 14px; min-height: 162px; display: grid; align-content: start; gap: 10px; background: var(--paper); border: 1.5px solid var(--ink); padding: 14px 18px; }
+#mine p { min-height: 4.5em; }
+#mine .form { font-size: 21px; line-height: 1; font-weight: 700; }
+
 .trip { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; font-weight: 500; }
 .trip.open { background: var(--paper); border: 1.5px solid var(--ink); padding: 16px 18px; display: grid; gap: 12px; font-weight: 400; }
 .trip .verdict { margin: 0; }
@@ -314,6 +321,10 @@ blockquote p { font: 400 clamp(32px, 5vw, 56px)/1.1 var(--form); max-width: none
   .tools { order: 2; margin: 18px 0 0; gap: 12px 14px; }
   .status { order: 3; min-height: 0; margin-top: 10px; }
   .wave { order: 4; }
+  .myname label { flex-basis: 100%; }
+  .myname input { flex: 1 1 0; }
+  #mine { min-height: 268px; }
+  #mine p { min-height: 7.5em; }
   .seg span { padding: 0 9px; font-size: 15.5px; }
   .map { width: calc(100% + 32px); }
   .hero { gap: 12px; }
@@ -336,7 +347,10 @@ blockquote p { font: 400 clamp(32px, 5vw, 56px)/1.1 var(--form); max-width: none
 @media (min-width: 1000px) {
   .hero { grid-template-columns: minmax(0, 1fr) 320px; }
   .peek { display: none; }
-  .lead { grid-column: 1 / -1; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 40px; align-items: end; }
+  .lead { grid-column: 1 / -1; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 14px 40px; align-items: end; }
+  .lead > p { grid-area: 1 / 2 / span 2; }
+  .myname { flex-wrap: nowrap; }
+  .myname label, .myname button { flex: none; }
   .life { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
   #board { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .named { grid-template-columns: minmax(0, 1fr) 400px; }

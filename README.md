@@ -40,7 +40,7 @@ The site shows every step in between, with the year and a real language that did
 - Press Play and watch languages spread, split and die out.
 - Raise a mountain range or cut a strait. The whole history is worked out again.
 - Set out from a village and guess the first place where people understand less than half of your words.
-- Type your name, see what 2,000 years do to it, and send a friend the picture: your name on the map, or in the letters of the island.
+- Type your name above the map and watch it travel from village to village and wear down on the way. Then send a friend the picture: your name on the map, or in the letters of the island.
 - [Write a note](https://islandoftongues.com/#write) of up to four words. A friend gets it in the letters of the island and has to read it, with the old pictures as the only key. You can also send the note as a picture.
 - Read [today's three words](https://islandoftongues.com/#today). They are the same for everybody, and you can send your result.
 - Read the word that somebody found in a village, on stone, clay, palm leaf, wood or paper.

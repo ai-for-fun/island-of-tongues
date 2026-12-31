@@ -149,7 +149,7 @@
     const ruler = document.createElement('canvas').getContext('2d');
 
     const labels = () => {
-      const { gen, m, mode, village, road } = last;
+      const { gen, said, mode, village, road } = last;
       const cw = box.clientWidth, k = cw / W, size = cw > 760 ? 17 : cw > 520 ? 15 : 12.5;
       svg.setAttribute('viewBox', `0 0 ${cw} ${H * k}`);
       svg.replaceChildren();
@@ -175,13 +175,13 @@
       }
       for (const { v } of list) {
         const p = world.land.villages[v], x = (p.x + 0.5) * k, y = (p.y + 0.5) * k, me = v === village;
-        const text = T.write(world.lex[v][gen][m], mode);
+        const heard = said(v), text = heard ? T.write(heard, mode) : '';
         const fs = me ? size * 1.3 : size;
         ruler.font = `${me ? 700 : 400} ${fs}px "Gentium Plus", serif`;
         const tw = ruler.measureText(text).width, up = fs * 0.36;
         const spots = [[x + 7, y + up, 'start'], [x - 7, y + up, 'end'], [x, y - 8, 'middle'], [x, y + fs + 3, 'middle']];
         let done = false;
-        for (const [tx, ty, anchor] of spots) {
+        for (const [tx, ty, anchor] of text ? spots : []) {
           const left = anchor === 'start' ? tx : anchor === 'end' ? tx - tw : tx - tw / 2;
           const air = cw > 520 ? 2 : 5, r = [left - air, ty - fs * 0.76, left + tw + air, ty + fs * 0.24];
           if (hits(r)) continue;

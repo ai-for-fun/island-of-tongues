@@ -4,7 +4,7 @@
   const START = '674';
   const COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty', 'twenty-one', 'twenty-two', 'twenty-three', 'twenty-four', 'twenty-five', 'twenty-six', 'twenty-seven', 'twenty-eight', 'twenty-nine', 'thirty'];
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-  const cap = (s) => s[0].toUpperCase() + s.slice(1);
+  const cap = (s) => s.replace(/[^ʼ'’]/, (c) => c.toUpperCase());
   const count = (n) => COUNT[n] || String(n);
   const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
   const year = (g) => g * T.YEARS;
@@ -85,9 +85,59 @@
   };
   let colors;
 
+  let own = null;
+  const follow = () => {
+    const p = state.own && T.nameToProto(state.name, world.proto);
+    own = p ? { p, by: T.follow(world, p), any: !T.clean(p) } : null;
+  };
+  const said = (v, g = state.gen) => (own ? own.by[v][g] : world.lex[v][g] && world.lex[v][g][state.m]);
+  const topic = () => (own ? esc(state.name.trim()) : word(state.m));
+  const show = (m) => { state.m = m; state.own = false; follow(); };
+  const pickWord = (e) => {
+    if (+e.target.value >= 0) show(+e.target.value);
+    else if (!$('myname').value.trim()) { e.target.value = state.m; $('myname').focus(); return; }
+    else {
+      state.own = true;
+      state.name = $('yourname').value = $('myname').value;
+      follow();
+      drawName();
+    }
+    moment();
+    drawLife();
+  };
+  const ashore = () => {
+    const box = $('myname');
+    if (!T.nameToProto(box.value, world.proto)) { box.setCustomValidity('Type at least one letter from the Latin, Cyrillic or Greek alphabet.'); box.reportValidity(); return; }
+    state.name = $('yourname').value = box.value;
+    Object.assign(state, { own: true, wave: -1, trip: null });
+    follow();
+    box.blur();
+    run(0, G, 210);
+    drawLife();
+    drawName();
+    if (innerWidth < 760) go('map');
+    else $('mine').scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'nearest' });
+  };
+
+  const drawMine = () => {
+    const box = $('mine'), g = state.gen;
+    box.hidden = !own;
+    if (!own) return;
+    const at = own.by.map((x, v) => [v, x[g]]).filter(([, w]) => w && (own.any || T.clean(w))).map(([v, w]) => [v, w, T.distance(own.p, w)]).sort((a, b) => a[2] - b[2]);
+    const forms = new Set(at.map(([, w]) => T.plain(w.s))).size, near = at[0], far = at.at(-1);
+    const born = T.trace(world, 0, 0, own.p)[0].w, name = topic();
+    fill(box, (act) => {
+      const text = !at.length ? '' : g === 0 ? `<b>${name} comes ashore.</b> The first settlers say it with the sounds they have: ${form(born)}.`
+        : forms === 1 ? `<b>Year ${year(g)}: still one name.</b> Everybody says ${form(near[1])}.`
+          : `<b>Year ${year(g)}: ${name} is now ${count(forms)} different names.</b>${timer ? '' : ` If they call you ${form(near[1])} in ${place(near[0], g)}, you ${near[2] < 0.25 ? 'will probably' : 'may'} turn around. If they call you ${form(far[1])} in ${place(far[0], g)}, you ${far[2] > 0.4 ? 'will walk on' : 'may not'}.`}`;
+      if (timer) return `<p>${text}</p>`;
+      return `<p>${text}</p><div class="acts"><button type="button" ${act(() => go('postcard'))}>Make a picture of it</button>${g && forms > 1 && world.lex[far[0]][G] ? `<button type="button" ${act(() => { stop(); state.village = far[0]; moment(); drawLife(); go('word'); })}>How it became ${form(far[1])}</button>` : ''}<button type="button" ${act(() => { show(state.m); moment(); drawLife(); })}>Back to “${word(state.m)}”</button></div>`;
+    });
+  };
+
   const drawMap = (still = false) => {
-    const { gen, m, mode, village } = state;
-    view.draw({ gen, m, mode, village, road: road(), wave: state.wave >= 0 ? world.waves[state.wave] : null, theme: colors, still: still || calm.matches });
+    const { gen, mode, village } = state;
+    view.draw({ gen, said: (v) => { const w = said(v); return !own || own.any || T.clean(w) ? w : null; }, mode, village, road: road(), wave: state.wave >= 0 ? world.waves[state.wave] : null, theme: colors, still: still || calm.matches });
   };
 
   const headline = () => {
@@ -106,7 +156,7 @@
   const reachedBy = (w, g) => w.reached.reduce((n, x) => n + (x >= 0 && x <= g), 0);
 
   const drawPanel = () => {
-    const { village: v, gen: g, m } = state;
+    const { village: v, gen: g } = state;
     fill($('panel'), (act) => {
       const moving = world.waves.filter((w) => w.gen <= g && w.gen > g - 7).map((w) => [w, reachedBy(w, g)]).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).filter(([w], i, all) => all.findIndex(([o]) => waveTitle(o) === waveTitle(w)) === i).slice(0, 4);
       const news = `<div><h3>Spreading around year ${year(g)}</h3>${moving.length ? `<ul class="news">${moving.map(([w, n]) => `<li><time>${year(w.gen)}</time><span><button type="button" class="bare" ${act(() => pickWave(w.id))}>${waveTitle(w)}</button><br>${plural(n, 'village')} so far</span></li>`).join('')}</ul>` : '<p class="meta">Nothing new is moving across the island.</p>'}</div>`;
@@ -115,7 +165,7 @@
         const later = f >= 0 ? `The first people arrive in year ${year(f)}, from ${place(world.log[v][0].from, f)}.` : 'No one ever settles here.';
         return `<div><h2>An empty valley</h2><p class="meta">${later}</p></div>${news}`;
       }
-      const l = world.lang[v][g], w = world.lex[v][g][m], from = world.log[v][0].from, f = world.founded[v];
+      const l = world.lang[v][g], w = said(v), from = world.log[v][0].from, f = world.founded[v];
       const start = spell(world.names[v][f]), renamed = place(v, g) !== start;
       const recent = world.log[v].filter((e) => e.gen <= g && e.kind !== 'found').slice(-4).reverse();
       const line = (e) => {
@@ -127,19 +177,19 @@
           <h2>${place(v, g)}</h2>
           <p class="meta">${renamed ? `Founded as <i>${start}</i>, ` : 'The name means '}“${world.toponym[v].map(word).join(' ')}”${renamed ? `, in year ${year(f)}` : ''}${from >= 0 ? ` by people from ${place(from, g)}` : ', where the first boat landed'}.</p>
         </div>
-        <div class="said">${ear(act, () => [{ w, voice: voice(v) }], 'Listen')}<div>“${word(m)}”<br>${form(w, 'big')}</div></div>
-        <div class="signs">${g < T.LETTERS_FROM ? `<p class="meta">Nobody on the island can write yet.</p>` : `${written(l, v, w, g, T.spellOut(world, w).map((e) => inked(l, e, g)).join(''), act, `The word for ${word(m)}`)}<p class="meta">The same word in their letters. Touch them to see the pictures they come from.</p>`}</div>
+        <div class="said">${ear(act, () => [{ w, voice: voice(v) }], 'Listen')}<div>“${topic()}”<br>${form(w, 'big')}</div></div>
+        <div class="signs">${g < T.LETTERS_FROM ? `<p class="meta">Nobody on the island can write yet.</p>` : `${written(l, v, w, g, T.spellOut(world, w).map((e) => inked(l, e, g)).join(''), act, own ? 'The name' : `The word for ${word(state.m)}`)}<p class="meta">The same word in their letters. Touch them to see the pictures they come from.</p>`}</div>
         <p class="meta">${swatch(l)}<b>${langName(l)}</b>, spoken in ${plural(members(l, g), 'village')}. <button type="button" class="bare" ${act(() => { go('word'); })}>How this word came about</button></p>
         <div><h3>Last changes here</h3>${recent.length ? `<ul class="news">${recent.map((e) => `<li><time>${year(e.gen)}</time><span>${line(e)}</span></li>`).join('')}</ul>` : '<p class="meta">Nothing has changed yet.</p>'}</div>${news}`;
     });
   };
 
   const drawPeek = () => {
-    const { village: v, gen: g, m } = state, box = $('peek');
+    const { village: v, gen: g } = state, box = $('peek');
     box.hidden = !state.peek;
     if (!state.peek) return;
-    const w = world.lex[v][g] && world.lex[v][g][m], l = w && world.lang[v][g];
-    fill(box, (act) => `${w ? ear(act, () => [{ w, voice: voice(v) }], 'Listen') : ''}<div>${w ? `<span class="meta">“${word(m)}” in ${place(v)} ${swatch(l)}${langName(l)}</span>${form(w)}` : '<b>An empty valley</b>'}</div><button type="button" ${act(() => go('panel'))}>More</button>`);
+    const w = said(v), l = w && world.lang[v][g];
+    fill(box, (act) => `${w ? ear(act, () => [{ w, voice: voice(v) }], 'Listen') : ''}<div>${w ? `<span class="meta">“${topic()}” in ${place(v)} ${swatch(l)}${langName(l)}</span>${form(w)}` : '<b>An empty valley</b>'}</div><button type="button" ${act(() => go('panel'))}>More</button>`);
   };
 
   const drawWave = () => {
@@ -189,7 +239,7 @@
   };
 
   const drawTrip = () => {
-    const box = $('trip'), t = state.trip, g = state.gen, m = state.m;
+    const box = $('trip'), t = state.trip, g = state.gen;
     box.hidden = !t && (!world.lex[state.village][g] || world.lex.filter((x) => x[g]).length < 5);
     box.classList.toggle('open', !!t);
     if (box.hidden) return;
@@ -201,16 +251,16 @@
       const open = t.guess < 0, a = t.from, b = t.to;
       const guess = (n) => act(() => { state.trip = { ...state.trip, guess: n, at: state.gen }; moment(); });
       const lit = (i) => { box.querySelectorAll('.stop').forEach((c, n) => c.classList.toggle('live', n === i)); };
-      const items = () => stops.map(({ v }) => ({ w: world.lex[v][g][m], voice: voice(v), gap: 0.35 }));
+      const items = () => stops.map(({ v }) => ({ w: said(v), voice: voice(v), gap: 0.35 }));
       const cards = stops.map(({ v, home, last }, i) => {
-        const text = `<small>${i ? `${i}. ` : ''}${place(v, g)}</small>${form(world.lex[v][g][m])}`, look = `style="--c:${world.colors[world.lang[v][g]]}"`;
+        const text = `<small>${i ? `${i}. ` : ''}${place(v, g)}</small>${form(said(v))}`, look = `style="--c:${world.colors[world.lang[v][g]]}"`;
         if (!i) return `<div class="stop" ${look}>${text}<small>your home</small></div>`;
         if (open) return `<button type="button" class="stop" ${look} ${guess(i)}>${text}</button>`;
         return `<div class="stop${home < 0.5 ? ' lost' : ''}${t.at === g && t.guess === i ? ' mine' : ''}" ${look}>${text}<span class="meter"><i style="width:${home * 100}%"></i></span><small>knows ${ofTen(home)} words of yours${i > 1 ? `, ${ofTen(last)} of the last village` : ''}</small></div>`;
       }).join('');
       const after = t.ends.indexOf(b) + 1, next = [...t.ends.slice(after), ...t.ends].find((v) => world.lex[v][g] && v !== b);
       return `<div class="said">${ear(act, items, 'Hear the word at every stop', lit)}<h3>From ${place(a, g)} to ${place(b, g)}</h3></div>
-        ${open ? `<p>You speak the way they do in ${place(a, g)}, and you learn nothing on the way. Which is the first village that understands less than half of your words? Each card shows how they say “${word(m)}” there. Choose one.</p>` : tripEnd(stops)}
+        ${open ? `<p>You speak the way they do in ${place(a, g)}, and you learn nothing on the way. Which is the first village that understands less than half of your words? Each card shows how they say “${topic()}” there. Choose one.</p>` : tripEnd(stops)}
         <div class="stops">${cards}</div>
         ${open ? '' : '<p class="meta">A word counts as understood when two villages say it in much the same way.</p>'}
         <div class="acts">${open ? `<button type="button" ${guess(stops.length)}>They all understand me</button>` : ''}${next === undefined ? '' : `<button type="button" ${act(() => { headFor(next); moment(); })}>Another road</button>`}${close}</div>
@@ -411,14 +461,15 @@
 
   const drawLife = () => {
     const m = state.m, v = settledAt(state.village), l = world.lang[v][G];
-    $('lifeword').value = m;
+    $('lifeword').value = own ? -1 : m;
     $('lifeplace').value = v;
-    const steps = T.wordTrace(world, v, G, m);
+    const past = (u) => (own ? T.trace(world, u, G, own.p) : T.wordTrace(world, u, G, m));
+    const steps = past(v);
     const items = () => steps.map((s) => ({ w: s.w, voice: voice(v), gap: 0.3 }));
     fill($('life'), (act) => {
       const lit = (i) => { $('life').querySelectorAll('.steps li').forEach((li, n) => li.classList.toggle('live', n === i)); };
       const rows = steps.map((s) => {
-        if (!s.why) return `<li><time>0</time>${form(s.w)}<p>What the first settlers said.</p></li>`;
+        if (!s.why) return `<li><time>0</time>${form(s.w)}<p>${own ? `${topic()}, fitted to the sounds the first settlers had.` : 'What the first settlers said.'}</p></li>`;
         if (s.why.kind === 'word') return `<li class="new"><time>${year(s.gen)}</time>${form(s.w)}<p>${story(s.why, m)}</p></li>`;
         const r = T.ruleById[s.why.rule];
         return `<li><time>${year(s.gen)}</time>${form(s.w)}<p><span class="rule">${r.name}.</span> ${r.like}</p></li>`;
@@ -426,18 +477,18 @@
       const shift = world.log[v].filter((e) => e.kind === 'shift').at(-1);
       const nouns = T.MEANINGS.map((q, i) => i).filter((i) => T.MEANINGS[i].kind === 'n');
       const odd = nouns.filter((i) => { const a = world.lex[v][G][i].s, b = pluralOf(v, i).s; return a.some((x, n) => b[n] !== x); });
-      const isNoun = T.MEANINGS[m].kind === 'n';
+      const isNoun = !own && T.MEANINGS[m].kind === 'n';
       const kin = living().map((q) => [q, T.seatOf(world, q)]);
       return `<div>
           <div class="said">${ear(act, items, 'Listen to every stage', lit)}<p><b>Hear 2,000 years in a row.</b> ${plural(steps.length - 1, 'step')} from ${form(steps[0].w)} to ${form(steps.at(-1).w)}.</p></div>
-          ${shift ? `<p class="meta">People in ${place(v)} gave up their own language in year ${year(shift.gen)} and took over that of ${place(shift.from, shift.gen)}. This is the history of the word they took.</p>` : ''}
+          ${shift ? `<p class="meta">People in ${place(v)} gave up their own language in year ${year(shift.gen)} and took over that of ${place(shift.from, shift.gen)}. This is the history of the ${own ? 'name' : 'word'} they took.</p>` : ''}
           <ol class="steps">${rows}</ol>
         </div>
         <div class="kin">
           ${isNoun ? `<div><h3>One and many in ${langName(l)}</h3><div class="pair"><div>one ${word(m)}${form(world.lex[v][G][m])}</div><div>many${form(pluralOf(v, m))}</div></div>
             <p class="meta">The first settlers simply added <i>-${T.plain(world.proto.affix.PL)}</i>. Today ${odd.length} of ${nouns.length} nouns change inside as well, the way English has foot and feet. Nobody decided that. Regular changes did it.</p></div>` : ''}
-          <div><h3>“${cap(word(m))}” in every living language</h3><ul class="list">${kin.map(([q, u]) => {
-            const t = T.wordTrace(world, u, G, m), w = t.at(-1).w, e = t.filter((s) => s.why && s.why.kind === 'word').at(-1);
+          <div><h3>“${own ? topic() : cap(word(m))}” in every living language</h3><ul class="list">${kin.map(([q, u]) => {
+            const t = past(u), w = t.at(-1).w, e = t.filter((s) => s.why && s.why.kind === 'word').at(-1);
             return `<li>${ear(act, () => [{ w, voice: voice(u) }], `Listen in ${langName(q)}`)}${form(w)}<span>${swatch(q)}${langName(q)}${e ? `<small>once ${literal(world.waves[e.why.wave].parts)}</small>` : ''}</span></li>`;
           }).join('')}</ul></div>
         </div>`;
@@ -463,7 +514,7 @@
       if (list.push(f) === 8) break;
     }
     fill($('fossils'), (act) => (list.length ? `<h3>Poems nobody hears any more</h3><p>Each of these words was once two. The seam has worn away, and people who say it no longer know what it meant.</p>
-      <ul class="poems">${list.map((f) => `<li><button type="button" style="--c:${world.colors[f.l]}" ${act(() => { state.m = f.m; state.village = f.v; moment(); drawLife(); go('word'); })}><span class="form">${W(f.w)}</span><span>“${word(f.m)}” in ${langName(f.l)}</span><b>once ${literal(f.wave.parts)}</b></button></li>`).join('')}</ul>` : ''));
+      <ul class="poems">${list.map((f) => `<li><button type="button" style="--c:${world.colors[f.l]}" ${act(() => { show(f.m); state.village = f.v; moment(); drawLife(); go('word'); })}><span class="form">${W(f.w)}</span><span>“${word(f.m)}” in ${langName(f.l)}</span><b>once ${literal(f.wave.parts)}</b></button></li>`).join('')}</ul>` : ''));
   };
 
   const TALE = [
@@ -631,7 +682,7 @@
       const tries = s.tries.length ? `<ul class="tries">${s.tries.map((t) => `<li>${t.guess.map((x, i) => `<span class="${t.marks[i]}">${letter(x)}<small>${said[t.marks[i]]}</small></span>`).join('')}</li>`).join('')}</ul>` : '';
       const play = s.done
         ? `<p class="verdict">${s.won ? `Yes. The first settlers said ${form(proto.words[round.m])}.` : `Not this time. The first settlers said ${form(proto.words[round.m])}.`}</p>
-           <div class="acts">${ear(act, () => [{ w: proto.words[round.m], voice: voice(0) }], 'Listen to the ancestor')}<button type="button" class="solid" ${act(() => { newRound(s.n + 1); drawGame(); })}>Next word</button><button type="button" ${act(() => { state.m = round.m; state.village = round.sources[0].v; moment(); drawLife(); go('word'); })}>See what happened to it</button></div>`
+           <div class="acts">${ear(act, () => [{ w: proto.words[round.m], voice: voice(0) }], 'Listen to the ancestor')}<button type="button" class="solid" ${act(() => { newRound(s.n + 1); drawGame(); })}>Next word</button><button type="button" ${act(() => { show(round.m); state.village = round.sources[0].v; moment(); drawLife(); go('word'); })}>See what happened to it</button></div>`
         : `<div class="slots"><span class="star" aria-hidden="true">*</span>${s.guess.map((x, i) => `<button type="button" class="slot${i === s.at ? ' on' : ''}" aria-label="Sound ${i + 1}${x ? ', ' + letter(x) : ', empty'}" ${act(() => { s.at = i; drawGame(); })}>${x ? letter(x) : ''}</button>`).join('')}</div>
            <p class="meta">These are all the sounds the first language had:</p>
            <div class="keys">${[...proto.vows, ...proto.cons].map((x) => `<button type="button" ${act(() => put(x))}>${letter(x)}</button>`).join('')}</div>
@@ -648,6 +699,7 @@
   const moment = () => {
     headline();
     drawMap();
+    drawMine();
     drawPanel();
     drawPeek();
     drawWave();
@@ -658,17 +710,24 @@
     $('yearout').textContent = `Year ${year(state.gen)}`;
     tree?.cursor(state.gen);
     $('tree').querySelectorAll('[data-l]').forEach((e) => e.classList.toggle('on', +e.dataset.l === world.lang[state.village][state.gen]));
-    $('pickword').value = state.m;
+    $('pickword').value = own ? -1 : state.m;
   };
   const pickWave = (id) => { state.wave = id; moment(); };
   const go = (id) => $(id).scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'start' });
 
-  const stop = () => { clearInterval(timer); timer = 0; $('play').textContent = 'Play'; };
+  const stop = () => {
+    const was = timer;
+    clearInterval(timer);
+    timer = 0;
+    $('play').textContent = 'Play';
+    if (was) drawMine();
+  };
   const run = (from, to, pace) => {
     stop();
     state.gen = from;
     moment();
     $('play').textContent = 'Pause';
+    if (own) $('mine').querySelector('.acts')?.remove();
     timer = setInterval(() => {
       if (state.gen >= to) { stop(); return; }
       state.gen++;
@@ -690,8 +749,7 @@
 
   const options = () => {
     const words = T.MEANINGS.map((q, i) => `<option value="${i}">${q.id}</option>`).join('');
-    $('pickword').innerHTML = words;
-    $('lifeword').innerHTML = words;
+    $('pickword').innerHTML = $('lifeword').innerHTML = `<option value="-1">your name</option>${words}`;
     $('lifeplace').innerHTML = world.lex.map((x, v) => v).filter((v) => world.lex[v][G]).map((v) => [place(v), v]).sort((a, b) => a[0].localeCompare(b[0])).map(([n, v]) => `<option value="${v}">${n}, ${langName(world.lang[v][G])}</option>`).join('');
   };
 
@@ -704,6 +762,7 @@
     world = T.makeWorld('isle-' + state.seed, edits);
     if (!edits.length) baseCounts[state.seed] = T.langsAt(world, G).size;
     world.colors = T.colorsOf(world);
+    follow();
     if (!world.lex[state.village] || !world.lex[state.village][G]) state.village = 0;
     if (!world.waves[state.wave]) state.wave = -1;
   };
@@ -766,6 +825,7 @@
     newRound(g ? g.n : 0);
     if (g && round && g.guess.length === round.proto.length) state.game = g;
     $('yourname').value = state.name;
+    if (state.own) $('myname').value = state.name;
     $(state.mode === 'ipa' ? 'mode-ipa' : 'mode-plain').checked = true;
     $('nrules').textContent = T.RULES.length;
     $('nwords').textContent = T.MEANINGS.length;
@@ -778,12 +838,21 @@
   const bind = () => {
     $('year').oninput = (e) => { stop(); state.gen = +e.target.value; moment(); };
     $('play').onclick = () => { if (timer) stop(); else run(state.gen >= G ? 0 : state.gen, G, 210); };
-    $('pickword').onchange = (e) => { state.m = +e.target.value; moment(); drawLife(); };
-    $('lifeword').onchange = (e) => { state.m = +e.target.value; moment(); drawLife(); };
+    $('pickword').onchange = $('lifeword').onchange = pickWord;
+    $('mynameform').onsubmit = (e) => { e.preventDefault(); ashore(); };
+    $('myname').oninput = (e) => e.target.setCustomValidity('');
     $('lifeplace').onchange = (e) => { state.village = +e.target.value; moment(); drawLife(); };
     $('mode').onchange = (e) => { state.mode = e.target.value; moment(); drawLife(); drawFossils(); drawStory(); drawName(); drawGame(); drawDead(); drawFind(); };
     $('tool').onchange = (e) => { state.tool = e.target.value; view.setTool(state.tool); status(); };
-    $('yourname').oninput = (e) => { state.name = e.target.value; drawName(); };
+    $('yourname').oninput = (e) => {
+      state.name = e.target.value;
+      drawName();
+      if (!state.own) return;
+      $('myname').value = state.name;
+      follow();
+      moment();
+      drawLife();
+    };
     $('cardsend').onclick = sendCard;
     $('nameform').onsubmit = (e) => e.preventDefault();
     $('isle').onsubmit = (e) => {
