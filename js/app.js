@@ -11,8 +11,8 @@
   const word = (m) => T.MEANINGS[m].id;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
-  const state = { seed: START, strokes: [], gen: G, m: M.sun, village: 0, mode: 'plain', wave: -1, lang: -1, name: 'Alexander', tool: 'look', allDead: false, game: null, trip: null, find: null, read: [] };
-  let base = {};
+  const state = { seed: START, strokes: [], gen: G, m: M.sun, village: 0, mode: 'plain', wave: -1, lang: -1, name: 'Alexander', tool: 'look', allDead: false, game: null, trip: null, find: null, read: [], luck: 0, again: null };
+  let base = {}, lives = {};
   let world, view, tree, timer = 0;
 
   const W = (w) => T.write(w, state.mode);
@@ -57,9 +57,12 @@
 
   const today = (d = new Date()) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5;
   const dateOf = (day) => new Date(day * 864e5).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' });
-  const encode = () => {
+  const encode = (luck = state.luck) => {
     const pts = state.strokes.flat();
-    return `isle-${state.seed}` + (pts.length ? '-' + pts.map(([x, y, k]) => ((y * 132 + x) * 2 + (k > 0 ? 1 : 0)).toString(36).padStart(3, '0')).join('') : '');
+    return `isle-${state.seed}` + landCode(pts) + (luck ? `.life-${luck}` : '');
+  };
+  const landCode = (pts) => {
+    return (pts.length ? '-' + pts.map(([x, y, k]) => ((y * 132 + x) * 2 + (k > 0 ? 1 : 0)).toString(36).padStart(3, '0')).join('') : '');
   };
   const decode = (hash) => {
     if (hash === '#today') return { seed: T.dayIsland(today()), strokes: [], sent: 'today' };
@@ -67,13 +70,15 @@
     const f = /^#?read-(\d{1,6})-(\d{1,3})((?:-\d{1,2}){0,4})$/.exec(hash);
     if (f) return { seed: f[1], strokes: [], sent: [+f[2], f[3].split('-').slice(1).map(Number)] };
     if (/^#read\b/.test(hash)) return { seed: START, strokes: [], sent: 'lost' };
-    const q = /^#?isle-(\d{1,6})(?:-([0-9a-z]+))?(?:\.who-(\d{1,3})-(\d{1,2}))?$/.exec(hash);
+    const q = /^#?isle-(\d{1,6})(?:-([0-9a-z]+))?(?:\.(again)|(?:\.life-(\d{1,2}))?(?:\.who-(\d{1,3})-(\d{1,2}))?)$/.exec(hash);
     if (!q) return null;
     const pts = (q[2] || '').match(/.{3}/g) || [];
     const stroke = pts.map((p) => { const n = parseInt(p, 36), c = n >> 1; return [c % 132, Math.floor(c / 132), n & 1 ? 1 : -1]; }).filter(([, y]) => y < 88);
-    return { seed: q[1], strokes: stroke.length ? [stroke] : [], shown: q[3] ? [+q[3], Math.min(G, +q[4])] : null };
+    return { seed: q[1], strokes: stroke.length ? [stroke] : [], shown: q[5] ? [+q[5], Math.min(G, +q[6])] : null, luck: +q[4] <= T.LIVES ? +q[4] : 0, twenty: !!q[3] };
   };
   const openShown = () => {
+    if (state.twenty) setTimeout(() => { history.replaceState(null, '', '#' + encode()); relive(); }, 500);
+    state.twenty = false;
     const [v, g] = state.shown || [];
     state.shown = null;
     if (!world.lex[v]?.[g]) return;
@@ -108,9 +113,10 @@
   };
   const said = (v, g = state.gen) => (own ? own.by[v][g] : world.lex[v][g] && world.lex[v][g][state.m]);
   const topic = () => (own ? esc(state.name.trim()) : word(state.m));
-  const show = (m) => { state.m = m; state.own = state.near = false; follow(); };
+  const show = (m) => { state.m = m; state.own = state.near = false; state.again = null; follow(); };
   const pickWord = (e) => {
     state.near = false;
+    state.again = null;
     if (+e.target.value >= 0) show(+e.target.value);
     else if (!$('myname').value.trim()) { e.target.value = state.m; $('myname').focus(); return; }
     else {
@@ -138,7 +144,7 @@
 
   const grasp = () => (state.near && world.lex[state.village][state.gen] ? world.lex.map((x, v) => (x[state.gen] ? T.understood(world, state.village, v, state.gen) : 0)) : null);
   const showNear = () => {
-    Object.assign(state, { near: true, wave: -1, trip: null });
+    Object.assign(state, { near: true, wave: -1, trip: null, again: null });
     moment();
     seeNear();
   };
@@ -188,7 +194,8 @@
 
   const drawMine = () => {
     const box = $('mine'), g = state.gen;
-    box.hidden = !own && !state.near;
+    box.hidden = (!own && !state.near) || !!state.again;
+    if (box.hidden) return;
     if (state.near) { drawNear(); return; }
     if (!own) return;
     const at = own.by.map((x, v) => [v, x[g]]).filter(([, w]) => w && (own.any || T.clean(w))).map(([v, w]) => [v, w, T.distance(own.p, w)]).sort((a, b) => a[2] - b[2]);
@@ -203,7 +210,78 @@
     });
   };
 
+  const landKey = () => `${state.seed}${landCode(state.strokes.flat())}`;
+  const relive = () => {
+    stop();
+    if (lives.key !== landKey()) lives = { key: landKey(), ends: [], sizes: [], pairs: T.neighbours(world.land) };
+    const me = { z: null, v: -1 };
+    Object.assign(state, { near: false, wave: -1, trip: null, tool: 'look', gen: G, again: me });
+    view.setTool('look');
+    $('tool-look').checked = true;
+    moment();
+    if (innerWidth < 760) go('map'); else $('again').scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'end' });
+    const next = () => {
+      if (state.again !== me) return;
+      if (lives.ends.length >= T.LIVES) { me.z = null; me.done = true; moment(); return; }
+      const t = performance.now(), z = T.live(world, lives.ends.length + 1);
+      z.colors = T.colorsOf(z);
+      lives.ends.push(T.tongues(z));
+      lives.sizes.push(T.langsAt(z, G).size);
+      me.z = z;
+      drawMap();
+      drawAgain();
+      setTimeout(next, Math.max(60, 520 - (performance.now() - t)));
+    };
+    setTimeout(next, 700);
+  };
+  const enter = (n) => {
+    state.luck = n;
+    rebuild(true);
+    go(innerWidth < 760 ? 'map' : 'island');
+  };
+  const sendAgain = async (note) => {
+    const url = `https://islandoftongues.com/#${encode(0)}.again`, [low, high] = [Math.min(...lives.sizes), Math.max(...lives.sizes)];
+    const text = `The same island, lived through twenty times. It ended with anything from ${count(low)} to ${count(high)} languages. Watch which borders come back.`;
+    if (matchMedia('(pointer: coarse)').matches && navigator.share) {
+      try { await navigator.share({ text: `${text} ${url}` }); return; } catch (e) { if (e.name === 'AbortError') return; }
+    }
+    try { await navigator.clipboard.writeText(`${text} ${url}`); note.textContent = 'Copied. Paste it to a friend.'; } catch { note.textContent = url; }
+  };
+  const friends = (v) => {
+    const all = world.lex.map((x, u) => [T.joined(lives.ends, v, u), u]).filter(([, u]) => u !== v && world.lex[u][G]).sort((a, b) => b[0] - a[0]), never = all.filter(([n]) => !n).length, empty = lives.ends.filter((x) => x[v] < 0).length;
+    if (!all.length) return '';
+    return `${all[0][0] ? `${place(all[0][1])} comes first, with ${all[0][0]}.` : 'Nobody ever does.'}${never && all[0][0] ? ` With ${plural(never, 'village')} it never happened.` : ''}${empty ? ` In ${plural(empty, 'history', 'histories')} nobody lives in this place at all.` : ''}`;
+  };
+  const drawAgain = () => {
+    const box = $('again'), s = state.again;
+    box.classList.toggle('open', !!s || !!state.luck);
+    fill(box, (act) => {
+      const known = state.luck ? `<button type="button" ${act(() => enter(0))}>Back to the first history</button>` : '';
+      if (!s) return state.luck ? `<p><b>You are in history ${state.luck} of ${count(T.LIVES)}.</b> The land, the boat and the first words are the same. Only luck fell differently, and everything on this page follows it.</p><div class="acts"><button type="button" class="solid" ${act(relive)}>See all ${count(T.LIVES)}</button>${known}</div>`
+        : `<p>Did it have to end like this?</p><button type="button" ${act(relive)}>Live these 2,000 years ${count(T.LIVES)} times</button>`;
+      const close = `<button type="button" ${act(() => { state.again = null; moment(); })}>Back to the words</button>`;
+      if (!s.done) return `<p><b>${s.z ? `History ${lives.ends.length} of ${count(T.LIVES)}: ${count(lives.sizes.at(-1))} ${lives.sizes.at(-1) === 1 ? 'language' : 'languages'}.` : 'Back to the landing.'}</b> Same land, same boat, same first words. Only luck is different.</p><div class="acts">${close}</div>`;
+      const now = T.tongues(world), met = lives.pairs.map(([a, b]) => [T.parted(lives.ends, a, b), now[a] >= 0 && now[b] >= 0 && now[a] !== now[b]]);
+      const red = met.filter(([n]) => n >= T.OFTEN).length, mine = met.filter(([, x]) => x), rare = mine.filter(([n]) => n <= T.LIVES / 2).length;
+      const low = Math.min(...lives.sizes), high = Math.max(...lives.sizes);
+      const homes = lives.ends.map((x) => x.filter((l) => l >= 0).length), stuck = homes.filter((n) => n * 2 < Math.max(...homes)).length;
+      const text = s.v < 0 ? `<b>${cap(count(T.LIVES))} histories of one island. They ended with ${low === high ? count(low) : `anything from ${count(low)} to ${count(high)}`} languages.</b> ${red ? `Red borders were there at least ${count(T.OFTEN)} times, black ones at least twelve.` : met.some(([n]) => n >= 12) ? `Black borders were there at least twelve times, none of them ${count(T.OFTEN)} times.` : 'No border was there more than eleven times.'} The thin lines came and went.${mine.length && !state.luck ? ` The map you know has ${plural(mine.length, 'border')} between neighbouring villages. ${rare ? cap(count(rare)) : 'None'} of them came back in only half of the histories or fewer.` : ''}${!mine.length && !state.luck ? ' The history you know has no border between two villages.' : ''}`
+        : `<b>How often does ${place(s.v)}, the red dot, share a language with the others?</b> The numbers say in how many of the ${count(T.LIVES)} histories they do. ${friends(s.v)}`;
+      return `<p>${text}</p>${s.v < 0 ? `<p>${stuck > 1 ? `In ${count(stuck)} of the histories people never reach the larger part of the island. One crossing more or less decides everything here.` : red ? 'Land draws some borders, luck draws the rest.' : 'On this island luck draws nearly all the borders.'} Real history ran only once, so nobody can count this for a real country.</p><p class="meta">Choose a village to see who usually ends up with the same language.</p>` : ''}
+        <p>Open one of them. The number says how many languages it has.</p>
+        <div class="lives">${lives.sizes.map((n, i) => `<button type="button" aria-label="History ${i + 1}, ${plural(n, 'language')}"${state.luck === i + 1 ? ' aria-pressed="true"' : ''} ${act(() => enter(i + 1))}>${n}</button>`).join('')}</div>
+        <div class="acts">${s.v < 0 ? '' : `<button type="button" ${act(() => { s.v = -1; moment(); })}>Only the borders</button>`}<button type="button" class="solid" ${act(() => sendAgain(box.querySelector('.sent')))}>Send this map</button>${known || close}</div><p class="meta sent" role="status"></p>`;
+    });
+  };
+  const drawLuck = (still) => {
+    const s = state.again, { mode, village } = state, view0 = { gen: G, mode, village: -1, road: null, wave: null, theme: colors, still: still || calm.matches };
+    if (!s.done) { const src = s.z || world, name = own && T.follow(src, own.p); view.draw({ ...view0, as: src, said: (v) => { const w = name ? name[v][G] : src.lex[v][G]?.[state.m]; return w && T.clean(w) ? w : null; } }); return; }
+    const share = s.v < 0 ? null : world.lex.map((x, v) => T.joined(lives.ends, s.v, v));
+    view.draw({ ...view0, village: s.v < 0 ? -1 : village, borders: (a, b) => T.parted(lives.ends, a, b) / T.LIVES, know: share && share.map((n) => n / T.LIVES), said: () => null, tag: (v) => (!share ? '' : v === s.v ? place(v) : String(share[v])) });
+  };
+
   const drawMap = (still = false) => {
+    if (state.again) { drawLuck(still); return; }
     const { gen, mode, village } = state;
     const know = grasp(), was = know && !timer && before(), ten = (k) => String(Math.floor(k * 10 + 1e-9));
     view.draw({ gen, know, tag: know && ((v) => (v === village ? place(v, gen) : (cutOff(was, know, v) ? ten(was[v]) + '→' : '') + ten(know[v]))), said: (v) => { const w = said(v); return !own || own.any || T.clean(w) ? w : null; }, mode, village, road: road(), wave: state.wave >= 0 ? world.waves[state.wave] : null, theme: colors, still: still || calm.matches });
@@ -292,6 +370,7 @@
     state.trip = { from, to: ends[0] ?? from, ends, at: state.gen, guess: -1 };
     state.wave = -1;
     state.near = false;
+    state.again = null;
     stop();
     moment();
   };
@@ -418,7 +497,7 @@
     box.classList.toggle('open', !!s);
     if (box.hidden) return;
     fill(box, (act) => {
-      const shared = !state.strokes.length;
+      const shared = !state.strokes.length && !state.luck;
       const write = (v, text) => (shared ? `<button type="button" ${act(() => turnFind(blankNote(v), true))}>${text}</button>` : '');
       if (!s) return `<p>In ${place(here)} somebody found ${thing(here)} with one word on it.</p><button type="button" ${act(() => turnFind(readFind(here), true))}>Can you read it?</button>${write(here, 'Write to a friend')}`;
       const { v, words, note } = s, l = world.lang[v][G], hand = T.handOf(world, l), lex = world.lex[v][G], signs = words.map((m) => T.spellOut(world, lex[m]));
@@ -771,6 +850,7 @@
     headline();
     drawMap();
     drawMine();
+    drawAgain();
     drawPanel();
     drawPeek();
     drawWave();
@@ -783,7 +863,7 @@
     $('tree').querySelectorAll('[data-l]').forEach((e) => e.classList.toggle('on', +e.dataset.l === world.lang[state.village][state.gen]));
     $('pickword').value = own ? -1 : state.m;
   };
-  const pickWave = (id) => { state.wave = id; state.near = false; moment(); };
+  const pickWave = (id) => { state.wave = id; state.near = false; state.again = null; moment(); };
   const go = (id) => $(id).scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'start' });
 
   const stop = () => {
@@ -796,6 +876,7 @@
   const run = (from, to, pace) => {
     stop();
     state.gen = from;
+    state.again = null;
     moment();
     $('play').textContent = 'Pause';
     timer = setInterval(() => {
@@ -826,12 +907,12 @@
 
   const compute = () => {
     quiet();
-    state.trip = state.find = null;
+    state.trip = state.find = state.again = null;
     state.read = [];
-    const edits = state.strokes.flat();
-    if (edits.length && base.seed !== state.seed) base = { seed: state.seed, world: T.makeWorld('isle-' + state.seed) };
-    world = T.makeWorld('isle-' + state.seed, edits);
-    if (!edits.length) base = { seed: state.seed, world };
+    const edits = state.strokes.flat(), { seed, luck } = state;
+    if (edits.length && (base.seed !== seed || base.luck !== luck)) base = { seed, luck, world: T.makeWorld('isle-' + seed, [], luck) };
+    world = T.makeWorld('isle-' + seed, edits, luck);
+    if (!edits.length) base = { seed, luck, world };
     world.colors = T.colorsOf(world);
     follow();
     if (!world.lex[state.village] || !world.lex[state.village][G]) state.village = 0;
@@ -887,7 +968,7 @@
       newRound(0);
       showAll();
       $('map').classList.remove('busy');
-      if (/\.who-/.test(location.hash) || (!location.hash && encode() === `isle-${START}`)) history.replaceState(null, '', '#' + encode());
+      if (/\.(who-|again)/.test(location.hash) || (!location.hash && encode() === `isle-${START}`)) history.replaceState(null, '', '#' + encode());
       else if (!sent && location.hash !== '#' + encode()) location.hash = encode();
     }, 40);
   };
@@ -898,7 +979,7 @@
     if (saved && saved.seed) Object.assign(state, saved, { tool: 'look' });
     else if (from) Object.assign(state, from);
     colors = theme();
-    view = T.MapView($('map'), { pick(v) { if (state.trip && v !== state.trip.from) headFor(v); state.village = v; state.peek = true; moment(); drawLife(); }, edit(points) { state.strokes.push(points); rebuild(true); } });
+    view = T.MapView($('map'), { pick(v) { if (state.trip && v !== state.trip.from) headFor(v); if (state.again) { if (!state.again.done) return; state.again.v = v; } state.village = v; state.peek = !state.again; moment(); drawLife(); }, edit(points) { state.strokes.push(points); rebuild(true); } });
     compute();
     if (!saved || !saved.seed) state.village = bestVillage();
     openShown();
@@ -917,7 +998,7 @@
   };
 
   const bind = () => {
-    $('year').oninput = (e) => { stop(); state.gen = +e.target.value; moment(); };
+    $('year').oninput = (e) => { stop(); state.again = null; state.gen = +e.target.value; moment(); };
     $('play').onclick = () => { if (timer) stop(); else run(state.gen >= G ? 0 : state.gen, G, 210); };
     $('pickword').onchange = $('lifeword').onchange = pickWord;
     $('mynameform').onsubmit = (e) => { e.preventDefault(); ashore(); };
@@ -942,10 +1023,12 @@
       if (!n) { $('seed').value = state.seed; return; }
       state.seed = String(+n);
       state.strokes = [];
+      state.luck = 0;
       rebuild();
     };
-    $('writenote').onclick = document.querySelector('.lead a[href="#write"]').onclick = (e) => { e.preventDefault(); if (state.strokes.length) { $('status').textContent = 'Notes can only be written on an island whose land has not been changed. Press “Original island” first.'; go('island'); } else turnFind(blankNote(), true); };
-    $('fresh').onclick = () => { state.seed = String(1 + Math.floor(Math.random() * 9999)); state.strokes = []; rebuild(); };
+    $('writenote').onclick = document.querySelector('.lead a[href="#write"]').onclick = (e) => { e.preventDefault(); if (state.luck) { $('status').textContent = 'Notes can only be written in the first history of an island. Press “Back to the first history” below the map.'; go('island'); } else if (state.strokes.length) { $('status').textContent = 'Notes can only be written on an island whose land has not been changed. Press “Original island” first.'; go('island'); } else turnFind(blankNote(), true); };
+    document.querySelector('.lead a[href$=".again"]').onclick = (e) => { e.preventDefault(); relive(); };
+    $('fresh').onclick = () => { state.seed = String(1 + Math.floor(Math.random() * 9999)); state.strokes = []; state.luck = 0; rebuild(); };
     $('home').onclick = (e) => { e.preventDefault(); if (alone) turnFind(null); scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' }); };
     document.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => go(b.dataset.go); });
     $('board').addEventListener('keydown', (e) => {
@@ -958,7 +1041,7 @@
       const q = decode(location.hash) || (!location.hash && encode() !== `isle-${START}` ? { seed: START, strokes: [] } : null);
       if (alone && !q?.sent) turnFind(null);
       if (!q || location.hash === '#' + encode()) return;
-      Object.assign(state, { near: false }, q);
+      Object.assign(state, { near: false, luck: 0 }, q);
       rebuild();
     });
     const repaint = () => { colors = theme(); drawMap(true); };

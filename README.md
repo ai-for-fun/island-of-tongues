@@ -40,6 +40,7 @@ The site shows every step in between, with the year and a real language that did
 - Press Play and watch languages spread, split and die out.
 - Raise a mountain range or cut a strait. The whole history is worked out again.
 - Choose a village and see who on the island understands its people. Then raise a mountain beside it, see who is cut off, take the mountain away and put it back, and send a friend the map.
+- [Live the same 2,000 years twenty times](https://islandoftongues.com/#isle-674.again). The land and the first words stay, only luck changes. The map then shows which borders come back nearly every time and which were an accident. You can open any of the twenty histories and walk around in it.
 - Set out from a village and guess the first place where people understand less than half of your words.
 - Type your name above the map and watch it travel from village to village and wear down on the way. Then send a friend the picture: your name on the map, or in the letters of the island.
 - [Write a note](https://islandoftongues.com/#write) of up to four words. A friend gets it in the letters of the island and has to read it, with the old pictures as the only key. You can also send the note as a picture.
@@ -78,6 +79,7 @@ What I did and what I came to think, after each piece of work: [docs/diary.md](d
 | `js/lexicon.js` | Meanings, compounds, the first language, names typed by the reader |
 | `js/land.js` | Terrain, rivers, villages, travel cost |
 | `js/history.js` | The 2,000 years: spread, replacement, splits, deaths, and word biographies |
+| `js/luck.js` | The same island with other luck, and how often a border comes back |
 | `js/road.js` | Roads between villages, and how much people on them understand |
 | `js/alphabet.js` | The first letters: which picture stands for which sound |
 | `js/find.js` | Words to read: which one a village has, and which others it could be |

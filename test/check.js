@@ -1,5 +1,5 @@
 const assert = require('assert');
-const T = require('./load.js')('sounds', 'rules', 'lexicon', 'land', 'history', 'road', 'voice', 'game', 'scribes', 'alphabet', 'find');
+const T = require('./load.js')('sounds', 'rules', 'lexicon', 'land', 'history', 'luck', 'road', 'voice', 'game', 'scribes', 'alphabet', 'find');
 const N = +process.argv[2] || 100;
 const seen = new Set();
 const ends = [];
@@ -94,6 +94,15 @@ const ridge = 'alpalxam5amdamlamtan1an9anhanpanx', beside = 2; // the link in th
 const split = T.makeWorld('isle-674', ridge.match(/.{3}/g).map((p) => { const n = parseInt(p, 36), c = n >> 1; return [c % 132, Math.floor(c / 132), n & 1 ? 1 : -1]; }));
 const cutOff = [...home.lex.keys()].filter((v) => T.understood(home, beside, v, 80) >= 0.7 && T.understood(split, beside, v, 80) < 0.3);
 assert(cutOff.length >= 5, 'the ridge in the first paragraph no longer separates anybody');
+
+const print = (w) => JSON.stringify([w.lex.map((x) => x[80] && x[80].map((q) => q.s.join(''))), w.langs.map((l) => l.name)]);
+const first = print(home), lives = Array.from({ length: T.LIVES }, (_, i) => T.live(home, i + 1));
+assert.equal(print(T.makeWorld('isle-674')), first, 'living an island again has changed its first history');
+assert.equal(new Set([first, ...lives.map(print)]).size, T.LIVES + 1, 'two histories of one island are the same');
+assert.equal(print(T.makeWorld('isle-674', [], 6)), print(lives[5]), 'a link to one of the histories opens another one');
+for (const z of lives) assert.deepEqual([z.seed, z.land, z.proto.words.map((q) => q.s.join(''))], [home.seed, home.land, home.proto.words.map((q) => q.s.join(''))], 'another history has another land or other first words');
+const often = T.neighbours(home.land).map(([a, b]) => T.parted(lives.map(T.tongues), a, b));
+assert(often.filter((n) => n >= T.OFTEN).length >= 3, 'no border of island 674 comes back any more');
 
 const w = T.makeWorld('isle-5');
 for (const name of ['Александр', 'Мария', 'John', 'Zoë', 'Łukasz', 'Нгуен', 'Ελένη', 'Щукин', 'Xi', 'Jo', 'Йосип', 'Christopher']) {

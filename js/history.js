@@ -6,10 +6,12 @@
   T.P = { split: 0.23, alike: 0.21, reach: 9.5, pass: 2.1, novelty: 0.065, shift: 0.3 };
   const P = T.P;
 
-  T.makeWorld = (seed, edits = []) => {
+  // With `luck` the land and the first language stay the same and only chance falls differently.
+  T.makeWorld = (number, edits = [], luck = 0, ground = null) => {
     T.forget();
-    const land = T.makeLand(seed, edits);
-    const proto = T.protoLanguage(seed);
+    const land = ground || T.makeLand(number, edits);
+    const proto = T.protoLanguage(number);
+    const seed = luck ? `${number}/${luck}` : number;
     const N = land.villages.length, { D } = land;
     const contact = D.map((row) => row.map((d) => (d === 0 || d > T.RANGE ? 0 : Math.exp(-d / P.reach))));
     const near = contact.map((row, i) => row.map((c, j) => [c, j]).filter(([c]) => c > 0.012).sort((a, b) => b[0] - a[0]).map(([, j]) => j));
@@ -21,7 +23,7 @@
     const founded = new Int16Array(N).fill(-1);
     const waves = [], events = [], langs = [];
     const used = new Set();
-    const toponym = land.villages.map((v, i) => T.placeName(seed, i, used));
+    const toponym = land.villages.map((v, i) => T.placeName(number, i, used));
     const cur = new Array(N).fill(null), curName = new Array(N).fill(null), curLang = new Int16Array(N).fill(-1);
 
     const stemOf = (v, skip = 0) => {
@@ -250,7 +252,7 @@
       for (let v = 0; v < N; v++) { lex[v][g] = cur[v]; names[v][g] = curName[v]; lang[v][g] = curLang[v]; }
     }
 
-    return { seed, edits, land, proto, N, contact, near, lex, names, lang, log, founded, waves, events, langs, toponym, BASE };
+    return { seed: number, edits, luck, land, proto, N, contact, near, lex, names, lang, log, founded, waves, events, langs, toponym, BASE };
   };
 
   // Rebuilds a form from the log alone: [{gen, w, why}], first step is the ancestor.

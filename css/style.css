@@ -144,6 +144,12 @@ fieldset { border: 0; margin: 0; padding: 0; }
 .trip { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; font-weight: 500; }
 .trip.open { background: var(--paper); border: 1.5px solid var(--ink); padding: 16px 18px; display: grid; gap: 12px; font-weight: 400; }
 .trip .verdict { margin: 0; }
+#again.open p:first-child { min-height: 4.5em; }
+#again .sent { overflow-wrap: anywhere; }
+#again .sent:empty { display: none; }
+.lives { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
+.lives button { padding: 0; min-height: 44px; }
+.lives [aria-pressed=true] { background: var(--ink); color: var(--paper); }
 .stops { display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 10px; }
 .stop { background: var(--c); color: #0b2730; border: 1.5px solid #0b2730; border-radius: 3px; padding: 8px 10px; display: grid; align-content: start; text-align: start; font-weight: 400; }
 button.stop:hover:not(:disabled) { background: var(--c); box-shadow: 0 0 0 3px var(--red); }

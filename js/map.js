@@ -1,7 +1,7 @@
 (() => {
   const T = globalThis.T;
   const { W, H } = T.LAND;
-  const NONE = 255, SEA = 254, GRASP = [240, 140, 60];
+  const NONE = 255, SEA = 254, GRASP = [240, 140, 60], SAND = [238, 224, 180];
   const NS = 'http://www.w3.org/2000/svg';
 
   T.PALETTE = ['#f2a7b5', '#f0c24b', '#b9a3e3', '#c3d67a', '#f08c5a', '#8ca9ee', '#8ed3a5', '#e37fb8', '#f5e6b0', '#cf9478', '#e0695f', '#d6c4f5', '#a9b96a', '#f7a73e', '#ffd3bf', '#b8d4f2', '#d9d6c8', '#c98bd0'];
@@ -111,8 +111,16 @@
         buf[i] = pack(Math.round(r + (c[0] - r) * k), Math.round(g + (c[1] - g) * k), Math.round(b + (c[2] - b) * k));
       };
       for (const i of contour) shade(i, 0.16, theme.ink);
-      const L = world.lang;
-      for (let e = 0; e < edges.length; e += 3) {
+      const L = (last.as || world).lang;
+      if (last.borders) {
+        const often = [];
+        for (let e = 0; e < edges.length; e += 3) often.push([edges[e], edges[e + 1] < world.N && edges[e + 2] < world.N ? last.borders(edges[e + 1], edges[e + 2]) : 0]);
+        for (const [i, f] of often) shade(i, 0.06 + f * 0.5, theme.ink);
+        for (const [least, r, k, c] of [[0.6, Math.round(S / 9), 0.7, theme.ink], [0.85, Math.max(1, Math.round(S / 3.5)), 0.9, theme.red]]) for (const [i, f] of often) {
+          if (f < least || (least < 0.85 && f >= 0.85)) continue;
+          for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (x * x + y * y <= r * r + 1 && owner[i + y * w + x] !== SEA) shade(i + y * w + x, k, c);
+        }
+      } else for (let e = 0; e < edges.length; e += 3) {
         const a = edges[e + 1], b = edges[e + 2];
         const la = a < world.N ? L[a][gen] : -1, lb = b < world.N ? L[b][gen] : -1;
         if (wave && inside(a) !== inside(b)) shade(edges[e], 0.95, theme.red);
@@ -149,14 +157,14 @@
     const ruler = document.createElement('canvas').getContext('2d');
 
     const labels = () => {
-      const { gen, said, tag, mode, village, road } = last;
+      const { gen, said, tag, mode, village, road } = last, src = last.as || world;
       const cw = box.clientWidth, k = cw / W, size = cw > 760 ? 17 : cw > 520 ? 15 : 12.5;
       svg.setAttribute('viewBox', `0 0 ${cw} ${H * k}`);
       svg.replaceChildren();
       const taken = [], count = new Map(), list = [];
       for (let v = 0; v < world.N; v++) {
-        if (!world.lex[v][gen]) continue;
-        const l = world.lang[v][gen], n = count.get(l) || 0;
+        if (!src.lex[v][gen]) continue;
+        const l = src.lang[v][gen], n = count.get(l) || 0;
         count.set(l, n + 1);
         list.push({ v, l, rank: v === village ? -2 : road?.some((s) => s.v === v) ? -1 : n });
       }
@@ -265,7 +273,8 @@
       draw(view) {
         last = view;
         goal = new Float32Array(world.N * 3);
-        for (let v = 0; v < world.N; v++) { const l = world.lang[v][view.gen]; goal.set(l < 0 ? view.theme.empty : view.know ? GRASP.map((c, n) => view.theme.empty[n] + (c - view.theme.empty[n]) * view.know[v] ** 1.6) : colors[l], v * 3); }
+        const src = view.as || world, hue = view.as ? view.as.colors.map(rgb) : colors;
+        for (let v = 0; v < world.N; v++) { const l = src.lang[v][view.gen]; goal.set(view.know ? GRASP.map((c, n) => view.theme.empty[n] + (c - view.theme.empty[n]) * view.know[v] ** 1.6) : view.borders ? SAND : l < 0 ? view.theme.empty : hue[l], v * 3); }
         const jump = !now || view.still;
         if (jump) now = goal.slice();
         if (svg) labels();
