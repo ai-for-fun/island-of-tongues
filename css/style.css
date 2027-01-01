@@ -63,7 +63,7 @@ fieldset { border: 0; margin: 0; padding: 0; }
 
 .hero { padding-top: 14px; display: grid; gap: 20px 28px; grid-template-columns: minmax(0, 1fr); }
 .lead { display: grid; gap: 14px; }
-.tools { display: flex; flex-wrap: wrap; gap: 12px 22px; align-items: end; margin-bottom: 10px; }
+.tools { display: flex; flex-wrap: wrap; gap: 12px 22px; align-items: end; margin-top: 18px; }
 .field { display: grid; gap: 5px; font-weight: 500; font-size: 15px; }
 .seg { display: flex; flex-wrap: wrap; }
 .seg legend { font-weight: 500; font-size: 15px; padding: 0; margin-bottom: 5px; }
@@ -90,7 +90,7 @@ fieldset { border: 0; margin: 0; padding: 0; }
 .map .stroke.up path { fill: #6e5a50; stroke: #0b2730; stroke-width: 1.5; stroke-linejoin: round; }
 .map .stroke.down path { fill: none; stroke: #0b2730; stroke-width: 3; stroke-linecap: round; }
 .map.busy { opacity: .55; }
-.status { min-height: 1.5em; font-weight: 500; display: flex; flex-wrap: wrap; gap: 4px 16px; max-width: none; }
+.status { min-height: 1.5em; font-weight: 500; display: flex; flex-wrap: wrap; gap: 4px 16px; max-width: none; margin-top: 10px; }
 
 .time { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 16px; align-items: start; margin-top: 6px; }
 .time output { grid-column: 1 / -1; font: 800 28px/1 var(--head); order: -1; }
@@ -331,10 +331,9 @@ blockquote p { font: 400 clamp(32px, 5vw, 56px)/1.1 var(--form); max-width: none
 .end { display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: center; justify-content: space-between; padding-block: 28px; }
 
 @media (max-width: 759px) {
-  .chart { display: flex; flex-direction: column; }
-  .tools { order: 2; margin: 18px 0 0; gap: 12px 14px; }
-  .status { order: 3; min-height: 0; margin-top: 10px; }
-  .wave { order: 4; }
+  h1 { font-size: min(32px, 7.5vw); }
+  .tools { gap: 12px 14px; }
+  .status { min-height: 0; }
   .myname label { flex-basis: 100%; }
   .myname input { flex: 1 1 0; }
   #mine { min-height: 268px; }
@@ -350,9 +349,8 @@ blockquote p { font: 400 clamp(32px, 5vw, 56px)/1.1 var(--form); max-width: none
 }
 @media (min-width: 760px) {
   .guesses { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .tools { position: relative; z-index: 1; margin-bottom: 0; }
   .map { margin-block: -18px -34px; }
-  .status, .time { position: relative; z-index: 1; }
+  .tools, .status, .time, #mine, #again { position: relative; z-index: 1; }
   .map { margin-inline: 0; }
   .time { grid-template-columns: auto minmax(0, 1fr) 118px; }
   .time output { grid-column: auto; order: 0; padding-top: 8px; }

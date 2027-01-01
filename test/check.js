@@ -90,10 +90,10 @@ const drawn = require('crypto').createHash('sha256').update(JSON.stringify([...h
 assert.equal(drawn, 'ed40bedec0d1dc3b', 'links to words and notes that people have already sent would show something else');
 for (let m = 0; m < home.BASE; m++) assert.equal(T.makeFind(home, m % 9, m).m, m, 'a note cannot be written with ' + T.MEANINGS[m].id);
 
-const ridge = 'alpalxam5amdamlamtan1an9anhanpanx', beside = 2; // the link in the first paragraph of index.html
+const ridge = 'alpalxam5amdamlamtan1an9anhanpanx', beside = 2; // the link under the map in index.html
 const split = T.makeWorld('isle-674', ridge.match(/.{3}/g).map((p) => { const n = parseInt(p, 36), c = n >> 1; return [c % 132, Math.floor(c / 132), n & 1 ? 1 : -1]; }));
 const cutOff = [...home.lex.keys()].filter((v) => T.understood(home, beside, v, 80) >= 0.7 && T.understood(split, beside, v, 80) < 0.3);
-assert(cutOff.length >= 5, 'the ridge in the first paragraph no longer separates anybody');
+assert(cutOff.length >= 5, 'the ridge under the map no longer separates anybody');
 
 const print = (w) => JSON.stringify([w.lex.map((x) => x[80] && x[80].map((q) => q.s.join(''))), w.langs.map((l) => l.name)]);
 const first = print(home), lives = Array.from({ length: T.LIVES }, (_, i) => T.live(home, i + 1));

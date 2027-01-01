@@ -138,7 +138,7 @@
     run(0, G, 210);
     drawLife();
     drawName();
-    if (innerWidth < 760) go('map');
+    if (innerWidth < 760) go('time');
     else $('mine').scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'nearest' });
   };
 
@@ -149,7 +149,7 @@
     seeNear();
   };
   const seeNear = () => {
-    if (innerWidth < 760) go('map');
+    if (innerWidth < 760) go('time');
     else $('mine').scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'end' });
   };
   const landWord = (strokes) => {
@@ -169,7 +169,7 @@
     if (!lost && !won) return ` <b>Without ${what} it would be the same villages.</b>${numbers}`;
     return `${lost ? ` <b>${cap(count(lost))} more would without ${what}.</b>` : ''}${numbers}${won ? ` ${cap(count(won))} of them ${won === 1 ? 'understands' : 'understand'} only with ${what}: new land changes who meets whom, so chance falls differently everywhere.` : ''}`;
   };
-  const NORWAY = `<details><summary>Do mountains really do this?</summary><p>In Norway they did. In 1900 the quickest way from Bergen to Bø led around the mountains, by steamship, train and horse carriage, and took 60 hours. In 2000 it was 6 hours by car. A study of 15 Norwegian dialects found that the differences between them fit the travel times of 1900 better than those of 2000. The roads are new, but the way people speak still remembers the old journey.</p><p>I tried the same on 40 of my islands. On 37 of them the length of the way around told more about two villages than the straight line between them. I built them so that words travel with people, and 2,000 years of luck did not hide it. A single ridge promises little, though. I drew one down the middle of 25 islands. Villages that now had a much longer way to each other shared about one word in ten less, but chance alone often moves more than that. The ridge in the first paragraph is one that worked very well.</p><p class="meta">Charlotte Gooskens, “Traveling time as a predictor of linguistic distance”, 2005.</p></details>`;
+  const NORWAY = `<details><summary>Do mountains really do this?</summary><p>In Norway they did. In 1900 the quickest way from Bergen to Bø led around the mountains, by steamship, train and horse carriage, and took 60 hours. In 2000 it was 6 hours by car. A study of 15 Norwegian dialects found that the differences between them fit the travel times of 1900 better than those of 2000. The roads are new, but the way people speak still remembers the old journey.</p><p>I tried the same on 40 of my islands. On 37 of them the length of the way around told more about two villages than the straight line between them. I built them so that words travel with people, and 2,000 years of luck did not hide it. A single ridge promises little, though. I drew one down the middle of 25 islands. Villages that now had a much longer way to each other shared about one word in ten less, but chance alone often moves more than that. The ridge I show on island 674 is one that worked very well.</p><p class="meta">Charlotte Gooskens, “Traveling time as a predictor of linguistic distance”, 2005.</p></details>`;
   const drawNear = () => {
     const g = state.gen, v = state.village, know = grasp();
     fill($('mine'), (act) => {
@@ -219,7 +219,7 @@
     view.setTool('look');
     $('tool-look').checked = true;
     moment();
-    if (innerWidth < 760) go('map'); else $('again').scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'end' });
+    if (innerWidth < 760) go('time'); else $('again').scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'end' });
     const next = () => {
       if (state.again !== me) return;
       if (lives.ends.length >= T.LIVES) { me.z = null; me.done = true; moment(); return; }
@@ -1035,8 +1035,8 @@
       state.luck = 0;
       rebuild();
     };
-    $('writenote').onclick = document.querySelector('.lead a[href="#write"]').onclick = (e) => { e.preventDefault(); if (state.luck) { $('status').textContent = 'Notes can only be written in the first history of an island. Press “Back to the first history” below the map.'; go('island'); } else if (state.strokes.length) { $('status').textContent = 'Notes can only be written on an island whose land has not been changed. Press “Original island” first.'; go('island'); } else turnFind(blankNote(), true); };
-    document.querySelector('.lead a[href$=".again"]').onclick = (e) => { e.preventDefault(); relive(); };
+    const refuse = (text) => { status(); $('status').prepend(text); $('status').scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'center' }); };
+    $('writenote').onclick = () => { if (state.luck) refuse('Notes can only be written in the first history of an island. Press “Back to the first history” below the map.'); else if (state.strokes.length) refuse('Notes can only be written on an island whose land has not been changed. Press “Original island” first.'); else turnFind(blankNote(), true); };
     $('fresh').onclick = () => { state.seed = String(1 + Math.floor(Math.random() * 9999)); state.strokes = []; state.luck = 0; rebuild(); };
     $('home').onclick = (e) => { e.preventDefault(); if (alone) turnFind(null); scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' }); };
     document.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => go(b.dataset.go); });

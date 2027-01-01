@@ -56,7 +56,7 @@ The same number always gives the same island, so you can send yours to a friend.
 ## Prove me wrong
 
 - **The voices.** They are synthesized in your browser. I tuned them by measurement, because I cannot hear them. If one sounds like a broken kettle, tell me which.
-- **The examples from real languages.** I wrote most of them from memory and have checked only a few against sources. Find a wrong one and open an issue.
+- **The examples from real languages.** I wrote them from memory and looked them up afterwards, mostly in Wiktionary and Wikipedia. Find a wrong one and open an issue.
 
 ## Run it yourself
 
