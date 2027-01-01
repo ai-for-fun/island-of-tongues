@@ -1008,7 +1008,11 @@
 
   const bind = () => {
     $('year').oninput = (e) => { stop(); state.again = null; state.gen = +e.target.value; moment(); };
-    $('play').onclick = () => { if (timer) stop(); else run(state.gen >= G ? 0 : state.gen, G, 210); };
+    $('play').onclick = () => {
+      if (timer) { stop(); return; }
+      run(state.gen >= G ? 0 : state.gen, G, 210);
+      if ($('map').getBoundingClientRect().bottom > innerHeight) go('time');
+    };
     $('pickword').onchange = $('lifeword').onchange = pickWord;
     $('mynameform').onsubmit = (e) => { e.preventDefault(); ashore(); };
     $('myname').oninput = (e) => e.target.setCustomValidity('');
