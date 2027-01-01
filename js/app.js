@@ -213,7 +213,7 @@
   const landKey = () => `${state.seed}${landCode(state.strokes.flat())}`;
   const relive = () => {
     stop();
-    if (lives.key !== landKey()) lives = { key: landKey(), ends: [], sizes: [], pairs: T.neighbours(world.land) };
+    if (lives.key !== landKey()) lives = { key: landKey(), ends: [], sizes: [], past: [], pairs: T.neighbours(world.land) };
     const me = { z: null, v: -1 };
     Object.assign(state, { near: false, wave: -1, trip: null, tool: 'look', gen: G, again: me });
     view.setTool('look');
@@ -227,6 +227,7 @@
       z.colors = T.colorsOf(z);
       lives.ends.push(T.tongues(z));
       lives.sizes.push(T.langsAt(z, G).size);
+      lives.past.push({ proto: z.proto, log: z.log });
       me.z = z;
       drawMap();
       drawAgain();
@@ -234,8 +235,9 @@
     };
     setTimeout(next, 700);
   };
-  const enter = (n) => {
+  const enter = (n, v = state.village) => {
     state.luck = n;
+    state.village = v;
     rebuild(true);
     go(innerWidth < 760 ? 'map' : 'island');
   };
@@ -252,6 +254,13 @@
     if (!all.length) return '';
     return `${all[0][0] ? `${place(all[0][1])} comes first, with ${all[0][0]}.` : 'Nobody ever does.'}${never && all[0][0] ? ` With ${plural(never, 'village')} it never happened.` : ''}${empty ? ` In ${plural(empty, 'history', 'histories')} nobody lives in this place at all.` : ''}`;
   };
+  const fates = (v, act) => {
+    const forms = lives.past.map((z, i) => (lives.ends[i][v] < 0 ? null : (own ? T.trace(z, v, G, own.p) : T.wordTrace(z, v, G, state.m)).at(-1).w));
+    const first = own ? own.p : world.proto.words[state.m], kinds = new Set(forms.filter(Boolean).map((w) => T.plain(w.s))).size;
+    const kept = forms.filter((w) => w && T.plain(w.s) === T.plain(first.s)).length;
+    return `<p><b>${own ? `${topic()}, as they would call you there` : `The word for ${topic()} there`}, in all ${count(T.LIVES)}.</b> It began as ${form(first)} and became ${kinds === 1 ? 'the same every time' : `${count(kinds)} different ${own ? 'names' : 'words'}`}. ${kept ? `In ${plural(kept, 'history', 'histories')} it is still ${form(first)}.` : 'Nobody there says it the old way any more.'} Open the history you like best.</p>
+      <div class="lives said-there${forms.some((w) => w && W(w).length > 9) ? ' wide' : ''}">${forms.map((w, i) => `<button type="button" aria-label="History ${i + 1}"${state.luck === i + 1 ? ' aria-pressed="true"' : ''} ${act(() => enter(i + 1, v))}>${!w ? '<small>nobody</small>' : (own && own.any) || T.clean(w) ? form(w) : '…'}</button>`).join('')}</div>`;
+  };
   const drawAgain = () => {
     const box = $('again'), s = state.again;
     box.classList.toggle('open', !!s || !!state.luck);
@@ -267,9 +276,9 @@
       const homes = lives.ends.map((x) => x.filter((l) => l >= 0).length), stuck = homes.filter((n) => n * 2 < Math.max(...homes)).length;
       const text = s.v < 0 ? `<b>${cap(count(T.LIVES))} histories of one island. They ended with ${low === high ? count(low) : `anything from ${count(low)} to ${count(high)}`} languages.</b> ${red ? `Red borders were there at least ${count(T.OFTEN)} times, black ones at least twelve.` : met.some(([n]) => n >= 12) ? `Black borders were there at least twelve times, none of them ${count(T.OFTEN)} times.` : 'No border was there more than eleven times.'} The thin lines came and went.${mine.length && !state.luck ? ` The map you know has ${plural(mine.length, 'border')} between neighbouring villages. ${rare ? cap(count(rare)) : 'None'} of them came back in only half of the histories or fewer.` : ''}${!mine.length && !state.luck ? ' The history you know has no border between two villages.' : ''}`
         : `<b>How often does ${place(s.v)}, the red dot, share a language with the others?</b> The numbers say in how many of the ${count(T.LIVES)} histories they do. ${friends(s.v)}`;
-      return `<p>${text}</p>${s.v < 0 ? `<p>${stuck > 1 ? `In ${count(stuck)} of the histories people never reach the larger part of the island. One crossing more or less decides everything here.` : red ? 'Land draws some borders, luck draws the rest.' : 'On this island luck draws nearly all the borders.'} Real history ran only once, so nobody can count this for a real country.</p><p class="meta">Choose a village to see who usually ends up with the same language.</p>` : ''}
-        <p>Open one of them. The number says how many languages it has.</p>
-        <div class="lives">${lives.sizes.map((n, i) => `<button type="button" aria-label="History ${i + 1}, ${plural(n, 'language')}"${state.luck === i + 1 ? ' aria-pressed="true"' : ''} ${act(() => enter(i + 1))}>${n}</button>`).join('')}</div>
+      return `<p>${text}</p>${s.v < 0 ? `<p>${stuck > 1 ? `In ${count(stuck)} of the histories people never reach the larger part of the island. One crossing more or less decides everything here.` : red ? 'Land draws some borders, luck draws the rest.' : 'On this island luck draws nearly all the borders.'} Real history ran only once, so nobody can count this for a real country.</p><p class="meta">Choose a village to see who usually ends up with the same language, and what became of ${own ? 'your name' : `“${topic()}”`} there.</p>` : ''}
+        ${s.v >= 0 ? fates(s.v, act) : `<p>Open one of them. The number says how many languages it has.</p>
+        <div class="lives">${lives.sizes.map((n, i) => `<button type="button" aria-label="History ${i + 1}, ${plural(n, 'language')}"${state.luck === i + 1 ? ' aria-pressed="true"' : ''} ${act(() => enter(i + 1))}>${n}</button>`).join('')}</div>`}
         <div class="acts">${s.v < 0 ? '' : `<button type="button" ${act(() => { s.v = -1; moment(); })}>Only the borders</button>`}<button type="button" class="solid" ${act(() => sendAgain(box.querySelector('.sent')))}>Send this map</button>${known || close}</div><p class="meta sent" role="status"></p>`;
     });
   };
