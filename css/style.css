@@ -297,6 +297,32 @@ button.written:hover:not(:disabled) { background: var(--ground); box-shadow: 0 0
 a.button { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1.5px solid currentColor; border-radius: 3px; text-decoration: none; }
 a.button:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
 
+#wearword { font-size: 26px; min-height: 58px; width: min(100%, 420px); }
+#bench { display: grid; gap: 14px; }
+.worn { position: sticky; top: 0; z-index: 2; background: var(--paper); padding-block: 6px; }
+@media (max-width: 759px) { .verdict2 { min-height: 4.5em; } .case { min-height: 4.5em; } }
+.recipe { margin: 0; padding-inline-start: 1.5em; font-weight: 600; }
+.worn .big { font-size: clamp(34px, 7vw, 64px); line-height: 1.1; overflow-wrap: anywhere; }
+.trail { list-style: none; margin: 0; padding: 3px 3px 10px; display: flex; gap: 10px; overflow-x: auto; }
+.trail li { flex: none; min-width: 104px; display: grid; gap: 4px; align-content: start; }
+.trail button { font-weight: 400; white-space: nowrap; }
+.trail .form { font-size: 21px; }
+.trail small { font-size: 14.5px; line-height: 1.25; min-height: 2.5em; width: 0; min-width: 100%; }
+.trail li.live button { box-shadow: 0 0 0 3px var(--red); }
+#bench .sent { overflow-wrap: anywhere; }
+#bench .sent:empty { display: none; }
+.nexts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 156px), 1fr)); gap: 8px; }
+.nexts button { display: grid; align-content: space-between; gap: 4px; padding: 8px 10px; text-align: start; font-weight: 500; font-size: 16px; line-height: 1.25; }
+.nexts .form { font-size: 25px; line-height: 1.15; font-weight: 400; overflow-wrap: anywhere; }
+#allchanges { margin-top: 40px; }
+#allchanges summary { cursor: pointer; font: 700 22px/1.3 var(--head); min-height: 44px; }
+#changelist h3 { margin-top: 32px; }
+#changelist ul { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 0 32px; }
+#changelist li { display: grid; gap: 3px; align-content: start; padding: 12px 0 14px; border-top: 1px solid color-mix(in srgb, var(--ink) 22%, transparent); }
+#changelist .form { font-size: 20px; }
+#changelist p { font-size: 16px; }
+#changelist a { font-size: 16px; justify-self: start; padding-block: 6px; }
+
 #board { display: grid; gap: 28px 56px; }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 12px; }
 .card { background: var(--c); color: #0b2730; padding: 12px 14px; display: grid; gap: 2px; align-content: start; }

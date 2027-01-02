@@ -1,5 +1,5 @@
 const assert = require('assert');
-const T = require('./load.js')('sounds', 'rules', 'lexicon', 'land', 'history', 'luck', 'road', 'voice', 'game', 'scribes', 'alphabet', 'find');
+const T = require('./load.js')('sounds', 'rules', 'lexicon', 'land', 'history', 'luck', 'road', 'voice', 'game', 'scribes', 'alphabet', 'find', 'wear');
 const N = +process.argv[2] || 100;
 const seen = new Set();
 const ends = [];
@@ -103,6 +103,18 @@ assert.equal(print(T.makeWorld('isle-674', [], 6)), print(lives[5]), 'a link to 
 for (const z of lives) assert.deepEqual([z.seed, z.land, z.proto.words.map((q) => q.s.join(''))], [home.seed, home.land, home.proto.words.map((q) => q.s.join(''))], 'another history has another land or other first words');
 const often = T.neighbours(home.land).map(([a, b]) => T.parted(lives.map(T.tongues), a, b));
 assert(often.filter((n) => n >= T.OFTEN).length >= 3, 'no border of island 674 comes back any more');
+
+const order = require('crypto').createHash('sha256').update(T.RULES.slice(0, 66).map((r) => r.id).join()).digest('hex').slice(0, 16);
+assert.equal(order, '985261447bfd0e12', 'links with a row of sound changes would open other changes: add new ones at the end');
+assert.deepEqual(T.RULE_GROUPS.flatMap(([, ids]) => ids).sort(), T.RULES.map((r) => r.id).sort(), 'a sound change is missing from the list, or stands there twice');
+for (const { id } of T.RULES) if (T.islandFor(id)) assert((T.widest(T.makeWorld('isle-' + T.islandFor(id)), id)?.[1] || 0) >= 4, `the link for ${id} leads to an island where it does not spread`);
+for (const name of ['Anna', 'Peter', 'Мария', 'Li', 'Christopher', 'water']) {
+  let p = T.wordOf(name, home.proto);
+  const steps = [];
+  for (let i = 0; i < 20 && T.fitting(p).length; i++) { const f = T.fitting(p), [n, q] = f[(i * 7 + name.length) % f.length]; steps.push(n); p = q; }
+  assert(steps.length > 3 && T.wear(T.wordOf(name, home.proto), steps).every((s) => s.hit && s.w.s.some(T.isV)), `${name} breaks when it is worn down`);
+  assert.equal(T.wear(T.wordOf(name, home.proto), steps).at(-1).w, p, 'the same changes give a friend another word');
+}
 
 const w = T.makeWorld('isle-5');
 for (const name of ['Александр', 'Мария', 'John', 'Zoë', 'Łukasz', 'Нгуен', 'Ελένη', 'Щукин', 'Xi', 'Jo', 'Йосип', 'Christopher']) {

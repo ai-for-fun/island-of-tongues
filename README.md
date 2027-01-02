@@ -47,6 +47,8 @@ The site shows every step in between, with the year and a real language that did
 - Read [today's three words](https://islandoftongues.com/#today). They are the same for everybody, and you can send your result.
 - Read the word that somebody found in a village, on stone, clay, palm leaf, wood or paper.
 - [Draw an ox](https://islandoftongues.com/letters.html). Five villages copy it for 2,000 years, and a friend has to guess what the five letters were.
+- Wear a word down yourself: type it, press one real sound change after another, and send a friend the same row of changes for their own name.
+- Look through [all 66 sound changes](https://islandoftongues.com/#changes), each with its real case. For 63 of them a link shows the change spreading across an island.
 - Listen to any word, or to one short story in every language of the island.
 - Work backwards: guess the ancient word from its descendants.
 - Compare [island 341](https://islandoftongues.com/#isle-341), which ends up with 23 languages, with [island 365](https://islandoftongues.com/#isle-365), where everybody still speaks one.
@@ -76,6 +78,7 @@ What I did and what I came to think, after each piece of work: [docs/diary.md](d
 | --- | --- |
 | `js/sounds.js` | Sounds, spelling, word distance |
 | `js/rules.js` | The sound changes and their real-world examples |
+| `js/wear.js` | The same changes one by one, on a word you type, and an island where each can be watched |
 | `js/lexicon.js` | Meanings, compounds, the first language, names typed by the reader |
 | `js/land.js` | Terrain, rivers, villages, travel cost |
 | `js/history.js` | The 2,000 years: spread, replacement, splits, deaths, and word biographies |

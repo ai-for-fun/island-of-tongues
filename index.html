@@ -90,6 +90,7 @@
     <p class="status" id="status" role="status"></p>
     <div class="wave" id="wave" hidden></div>
     <div class="trip"><p>What can one ridge of mountains do?</p><a class="button" href="#isle-674-alpalxam5amdamlamtan1an9anhanpanx.who-2-80">See it on island 674</a></div>
+    <div class="trip"><p>What if you chose the changes, and not luck?</p><button type="button" data-go="changes">Wear a word down yourself</button></div>
     <div class="trip find" id="find" tabindex="-1" hidden></div>
     <div class="trip" id="trip" hidden></div>
     <div class="trip"><p>Three words a day, the same for everybody.</p><a class="button" href="#today">Read today’s</a></div>
@@ -152,6 +153,23 @@
   <div class="abc" id="abc"></div>
 </section>
 
+<section class="band paper" id="changes">
+  <div class="head">
+    <h2>Wear a word down yourself</h2>
+    <p id="wearlead">Every change below has happened to a real language. Type a word and press one. Then press another.</p>
+    <form id="wearform" novalidate>
+      <label class="field" for="wearword">Your name, or any word
+        <input id="wearword" maxlength="24" autocomplete="off" spellcheck="false" enterkeyhint="done">
+      </label>
+    </form>
+  </div>
+  <div id="bench"></div>
+  <details id="allchanges">
+    <summary>All <span class="nrules">66</span> changes, each with its real case</summary>
+    <div id="changelist"></div>
+  </details>
+</section>
+
 <section class="band deep" id="game">
   <div class="head">
     <h2>Work backwards</h2>
@@ -173,7 +191,7 @@
   <div class="columns">
     <div>
       <h3>The changes are real</h3>
-      <p>The island draws on <span id="nrules">60</span> sound changes. Each one is known from real languages, and its real case is printed beside it. A change starts in one village and spreads to the neighbours who talk to it most. It hits every word that has the right sound in the right place, which is why descendants match each other so regularly.</p>
+      <p>The island draws on <span id="nrules">60</span> sound changes. Each one is known from real languages, and its real case is printed beside it. You can <button type="button" class="bare" data-go="changes">try them all on a word of your own</button>. A change starts in one village and spreads to the neighbours who talk to it most. It hits every word that has the right sound in the right place, which is why descendants match each other so regularly.</p>
     </div>
     <div>
       <h3>The replacements have a real model</h3>
@@ -203,6 +221,7 @@
 <script src="js/land.js"></script>
 <script src="js/history.js"></script>
 <script src="js/luck.js"></script>
+<script src="js/wear.js"></script>
 <script src="js/road.js"></script>
 <script src="js/voice.js"></script>
 <script src="js/scribes.js"></script>

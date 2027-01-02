@@ -70,13 +70,23 @@
     const f = /^#?read-(\d{1,6})-(\d{1,3})((?:-\d{1,2}){0,4})$/.exec(hash);
     if (f) return { seed: f[1], strokes: [], sent: [+f[2], f[3].split('-').slice(1).map(Number)] };
     if (/^#read\b/.test(hash)) return { seed: START, strokes: [], sent: 'lost' };
-    const q = /^#?isle-(\d{1,6})(?:-([0-9a-z]+))?(?:\.(again)|(?:\.life-(\d{1,2}))?(?:\.who-(\d{1,3})-(\d{1,2}))?)$/.exec(hash);
+    const q = /^#?isle-(\d{1,6})(?:-([0-9a-z]+))?(?:\.(again)|(?:\.life-(\d{1,2}))?(?:\.who-(\d{1,3})-(\d{1,2})|\.change-([a-z-]+))?)$/.exec(hash);
     if (!q) return null;
     const pts = (q[2] || '').match(/.{3}/g) || [];
     const stroke = pts.map((p) => { const n = parseInt(p, 36), c = n >> 1; return [c % 132, Math.floor(c / 132), n & 1 ? 1 : -1]; }).filter(([, y]) => y < 88);
-    return { seed: q[1], strokes: stroke.length ? [stroke] : [], shown: q[5] ? [+q[5], Math.min(G, +q[6])] : null, luck: +q[4] <= T.LIVES ? +q[4] : 0, twenty: !!q[3] };
+    return { seed: q[1], strokes: stroke.length ? [stroke] : [], shown: q[5] ? [+q[5], Math.min(G, +q[6])] : null, luck: +q[4] <= T.LIVES ? +q[4] : 0, twenty: !!q[3], spread: q[7] || null };
+  };
+  const openSpread = () => {
+    const [w] = (state.spread && T.widest(world, state.spread)) || [];
+    state.spread = null;
+    if (!w) return;
+    const rule = T.ruleById[w.rule], old = world.lex[w.origin][w.gen - 1], hit = old.map((q, m) => m).filter((m) => m < world.BASE && !T.same(rule.apply(old[m]), old[m]) && T.clean(old[m]) && T.clean(rule.apply(old[m])));
+    Object.assign(state, { wave: w.id, village: w.origin, gen: w.gen, trip: null, near: false });
+    if (hit.length) show(hit.includes(M.sun) ? M.sun : hit[0]);
+    setTimeout(() => { go('time'); replay(w); }, 500);
   };
   const openShown = () => {
+    openSpread();
     if (state.twenty) setTimeout(() => { history.replaceState(null, '', '#' + encode()); relive(); }, 500);
     state.twenty = false;
     const [v, g] = state.shown || [];
@@ -136,6 +146,7 @@
     follow();
     box.blur();
     run(0, G, 210);
+    if (!wear.steps.length) { $('wearword').value = box.value; drawWear(); }
     drawLife();
     drawName();
     if (innerWidth < 760) go('time');
@@ -366,7 +377,7 @@
         body = `<h3>${waveTitle(w)}</h3><p>${story({ wave: w.id, from: -1, v: v0 }, w.m)} The old word was ${form(w.old)}, the new one ${form(w.form)}.</p>`;
       }
       return `${body}<p>It began in ${place(v0, w.gen)} in year ${year(w.gen)} and ${n > 1 ? `reached ${plural(n, 'village')} by year ${year(last)}` : 'never left the village'}. The red line shows how far it had come by year ${year(state.gen)}.</p>
-        <div class="acts"><button type="button" ${act(() => replay(w))}>Watch it spread</button><button type="button" ${act(() => pickWave(-1))}>Close</button></div>`;
+        <div class="acts"><button type="button" ${act(() => replay(w))}>Watch it spread</button>${w.kind === 'sound' ? `<button type="button" ${act(() => go('changes'))}>Try such changes on your own word</button>` : ''}<button type="button" ${act(() => pickWave(-1))}>Close</button></div>`;
     });
   };
 
@@ -875,6 +886,56 @@
   const pickWave = (id) => { state.wave = id; state.near = false; state.again = null; moment(); };
   const go = (id) => $(id).scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'start' });
 
+  const wear = { steps: [], sent: 0 };
+  const sendWear = async (first, last) => {
+    const url = `https://islandoftongues.com/#wear-${wear.steps.map((n) => n + 1).join('-')}`, n = wear.steps.length, note = $('bench').querySelector('.sent');
+    const text = `I put “${first}” through ${n === 1 ? 'a sound change that really happened' : `${count(n)} sound changes that really happened`} in some language. It came out as “${last}”. What comes out of your name?`;
+    if (matchMedia('(pointer: coarse)').matches && navigator.share) {
+      try { await navigator.share({ text: `${text} ${url}` }); return; } catch (e) { if (e.name === 'AbortError') return; }
+    }
+    try { await navigator.clipboard.writeText(`${text} ${url}`); note.textContent = 'Copied, with your word in it. Paste it to a friend.'; } catch { note.textContent = url; }
+  };
+  const drawWear = () => {
+    const typed = $('wearword').value.trim(), first = T.wordOf(typed, world.proto);
+    $('wearlead').textContent = wear.sent ? `Somebody put a word through ${wear.sent === 1 ? 'one change' : `${count(wear.sent)} changes`} and sent you the same ${wear.sent === 1 ? 'one' : count(wear.sent)}. Each of them really happened in some language. Type your name and see what comes out.` : 'Every change below has happened to a real language. Type a word and press one. Then press another.';
+    fill($('bench'), (act) => {
+      if (!first) return wear.steps.length ? `<ol class="recipe">${wear.steps.map((n) => `<li>${T.RULES[n].name}</li>`).join('')}</ol>` : '<p>Type at least one letter from the Latin, Cyrillic or Greek alphabet.</p>';
+      const path = T.wear(first, wear.steps), { w, n, hit } = path.at(-1), ok = (q) => q === first || T.clean(q) || !T.clean(first), put = (q) => (ok(q) ? form(q) : '<span class="form">…</span>');
+      const far = path.map((s) => T.distance(first, s.w) > 0.38), since = path.slice(1, far.lastIndexOf(false) + 2).filter((s) => s.hit).length, full = wear.steps.length >= 30, next = full ? [] : T.fitting(w), good = next.filter(([, q]) => ok(q));
+      const step = (to) => act(() => { wear.steps = to; if (!to.length) wear.sent = 0; drawWear(); });
+      const passed = path.filter((s) => !s.hit).length, rule = T.RULES[n], lit = (i) => { $('bench').querySelectorAll('.trail li').forEach((li, k) => li.classList.toggle('live', k === i)); };
+      const verdict = n < 0 ? `This is how the page hears it. ${cap(count(next.length))} of the ${T.RULES.length} changes find something in it.`
+        : far.at(-1) ? `By the island’s measure, people who say ${form(first)} no longer know this word. ${since === 1 ? 'One change was enough.' : `It took ${count(since)} changes.`}` : `By the island’s measure, people who say ${form(first)} still know this word.`;
+      return `<div class="said worn">${ear(act, () => path.map((s) => ({ w: s.w, voice: voice(state.village), gap: 0.3 })), 'Listen to every stage', lit)}<span class="form big">${put(w).replace(/<\/?span[^>]*>/g, '')}</span></div>
+        <p class="verdict2">${verdict}</p>
+        <ol class="trail">${path.map((s, i) => `<li><button type="button" ${step(wear.steps.slice(0, i))}>${s.hit ? put(s.w) : '<span class="form">same</span>'}</button><small>${i ? T.RULES[s.n].name : 'the word you typed'}</small></li>`).join('')}</ol>
+        <p class="case">${n < 0 ? 'Press a change. Its real case appears here.' : `<b>${rule.name}.</b> ${hit ? '' : 'It found nothing in this word. '}${rule.like}`}${passed > 1 ? ` <span class="meta">${cap(count(passed))} of these changes found nothing in your word.</span>` : ''}</p>
+        <div class="acts"><button type="button" class="solid"${good.length ? '' : ' disabled'} ${act(() => { wear.steps.push(good[Math.floor(Math.random() * good.length)][0]); drawWear(); })}>Let chance choose</button><button type="button"${n < 0 ? ' disabled' : ''} ${step(wear.steps.slice(0, -1))}>Undo</button><button type="button"${n < 0 || !ok(w) ? ' disabled' : ''} ${act(() => sendWear(typed, W(w)))}>Send it</button></div><p class="meta sent" role="status"></p>
+        <h3>${next.length ? 'What could happen next' : full ? 'Thirty changes are enough for one word' : 'Nothing on the list can change this word any more'}</h3>
+        <div class="nexts">${next.map(([k, q]) => `<button type="button"${ok(q) ? '' : ' disabled'} ${step([...wear.steps, k])}><span>${T.RULES[k].name}</span>${ok(q) ? form(q) : '<small>would make it a rude word</small>'}</button>`).join('')}</div>`;
+    });
+    const trail = $('bench').querySelector('.trail');
+    if (trail) trail.scrollLeft = trail.scrollWidth;
+  };
+  const drawList = () => {
+    $('changelist').innerHTML = `<p>In the short form, V is any vowel, C any consonant, # the edge of the word and ∅ nothing. The line _ marks where the sound stands.</p>${T.RULE_GROUPS.map(([title, ids]) => `<h3>${title}</h3><ul>${ids.map((id) => {
+      const r = T.ruleById[id], n = T.islandFor(id);
+      return `<li><b>${r.name}</b><span class="form">${r.change}</span><p>${r.like}</p>${n ? `<a href="#isle-${n}.change-${id}">Watch it on island ${n}</a>` : '<small>I looked through 151 islands and never saw it happen.</small>'}</li>`;
+    }).join('')}</ul>`).join('')}`;
+  };
+  const openWear = () => {
+    const q = /^#(changes|wear((?:-\d{1,2}){1,30}))$/.exec(location.hash);
+    if (!q) return false;
+    if (q[2]) {
+      wear.steps = q[2].split('-').slice(1).map((n) => n - 1).filter((n) => T.RULES[n]);
+      wear.sent = wear.steps.length;
+      $('wearword').value = '';
+      drawWear();
+    } else $('allchanges').open = true;
+    setTimeout(() => $(q[2] ? 'changes' : 'allchanges').scrollIntoView({ block: 'start' }), 300);
+    return true;
+  };
+
   const stop = () => {
     const was = timer;
     clearInterval(timer);
@@ -977,7 +1038,7 @@
       newRound(0);
       showAll();
       $('map').classList.remove('busy');
-      if (/\.(who-|again)/.test(location.hash) || (!location.hash && encode() === `isle-${START}`)) history.replaceState(null, '', '#' + encode());
+      if (/\.(who-|again|change-)/.test(location.hash) || (!location.hash && encode() === `isle-${START}`)) history.replaceState(null, '', '#' + encode());
       else if (!sent && location.hash !== '#' + encode()) location.hash = encode();
     }, 40);
   };
@@ -1000,8 +1061,13 @@
     $(state.mode === 'ipa' ? 'mode-ipa' : 'mode-plain').checked = true;
     $('nrules').textContent = T.RULES.length;
     $('nwords').textContent = T.MEANINGS.length;
+    document.querySelector('.nrules').textContent = T.RULES.length;
+    $('wearword').value = 'Peter';
     showAll();
+    drawWear();
+    drawList();
     bind();
+    openWear();
     for (const f of ['17px', '700 17px']) document.fonts?.load(`${f} "Gentium Plus"`, 'aʃŋθɣëũ').then(() => drawMap(true), () => {});
     document.fonts?.ready.then(() => drawMap(true));
   };
@@ -1017,7 +1083,9 @@
     $('mynameform').onsubmit = (e) => { e.preventDefault(); ashore(); };
     $('myname').oninput = (e) => e.target.setCustomValidity('');
     $('lifeplace').onchange = (e) => { state.village = +e.target.value; moment(); drawLife(); };
-    $('mode').onchange = (e) => { state.mode = e.target.value; moment(); drawLife(); drawFossils(); drawStory(); drawName(); drawGame(); drawDead(); drawFind(); };
+    $('mode').onchange = (e) => { state.mode = e.target.value; moment(); drawLife(); drawFossils(); drawStory(); drawName(); drawGame(); drawDead(); drawFind(); drawWear(); };
+    $('wearword').oninput = drawWear;
+    $('wearform').onsubmit = (e) => { e.preventDefault(); $('wearword').blur(); };
     $('tool').onchange = (e) => { state.tool = e.target.value; view.setTool(state.tool); status(); };
     $('yourname').oninput = (e) => {
       state.name = e.target.value;
@@ -1053,6 +1121,7 @@
     addEventListener('hashchange', () => {
       const q = decode(location.hash) || (!location.hash && encode() !== `isle-${START}` ? { seed: START, strokes: [] } : null);
       if (alone && !q?.sent) turnFind(null);
+      if (openWear()) return;
       if (!q || location.hash === '#' + encode()) return;
       Object.assign(state, { near: false, luck: 0 }, q);
       rebuild();
