@@ -116,6 +116,15 @@ for (const name of ['Anna', 'Peter', 'Мария', 'Li', 'Christopher', 'water']
   assert.equal(T.wear(T.wordOf(name, home.proto), steps).at(-1).w, p, 'the same changes give a friend another word');
 }
 
+const riddles = Array.from({ length: 300 }, (_, i) => T.wordRiddle(i + 1));
+for (const q of riddles) {
+  assert(q && q.steps.length === 3 && T.wear(q.from, q.steps).every((s) => s.hit && T.clean(s.w)), 'a riddle has no way, or a rude one');
+  assert(T.solved(q, T.wear(q.from, q.steps).at(-1).w), `riddle ${q.n} is not solved by its own way`);
+  for (const [, a] of T.fitting(q.from)) assert(!T.solved(q, a) && !(T.clean(a) && T.fitting(a).some(([, b]) => T.solved(q, b))), `riddle ${q.n} can be solved in fewer than three changes`);
+}
+const posed = require('crypto').createHash('sha256').update(riddles.slice(0, 50).map((q) => q.m + T.plain(q.to.s)).join()).digest('hex').slice(0, 16);
+assert.equal(posed, 'cd569f6eb51d572e', 'links to riddles would ask something else');
+
 const w = T.makeWorld('isle-5');
 for (const name of ['Александр', 'Мария', 'John', 'Zoë', 'Łukasz', 'Нгуен', 'Ελένη', 'Щукин', 'Xi', 'Jo', 'Йосип', 'Christopher']) {
   const p = T.nameToProto(name, w.proto);

@@ -26,4 +26,29 @@
     }
     return out;
   };
+
+  // Riddle n: an English word and a goal three changes away, where the step that looks closest leads astray. Links depend on the draw.
+  const RIDDLE = 3, look = (w) => T.plain(w.s);
+  T.wordRiddle = (n) => {
+    const r = T.rng('way', n);
+    for (const m of r.shuffle(T.MEANINGS.map((x, i) => i))) {
+      const from = T.nameToProto(T.MEANINGS[m].id, { cons: T.CONS, vows: T.VOWS, stressed: (s) => T.word(s, s.findIndex(T.isV)) });
+      if (from.s.length < 3) continue;
+      const near = new Set([look(from)]);
+      let edge = [[from, []]];
+      for (let d = 0; d < RIDDLE; d++) {
+        const next = new Map();
+        for (const [w, steps] of edge) for (const [k, q] of T.fitting(w)) if (T.clean(q) && !near.has(look(q)) && !next.has(look(q))) next.set(look(q), [q, [...steps, k]]);
+        for (const s of next.keys()) near.add(s);
+        edge = [...next.values()];
+      }
+      for (const [to, steps] of r.shuffle(edge).slice(0, 12)) {
+        let w = from;
+        for (let i = 0; i < RIDDLE; i++) w = T.fitting(w).map(([, q]) => [T.distance(q, to), q]).sort((a, b) => a[0] - b[0])[0]?.[1] || w;
+        if (look(w) !== look(to) && to.s.length > 2) return { n, m, from, to, steps };
+      }
+    }
+    return null;
+  };
+  T.solved = (riddle, w) => look(w) === look(riddle.to);
 })();

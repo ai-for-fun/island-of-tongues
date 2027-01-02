@@ -146,7 +146,7 @@
     follow();
     box.blur();
     run(0, G, 210);
-    if (!wear.steps.length) { $('wearword').value = box.value; drawWear(); }
+    if (!wear.steps.length && !wear.goal) { $('wearword').value = box.value; drawWear(); }
     drawLife();
     drawName();
     if (innerWidth < 760) go('time');
@@ -377,7 +377,7 @@
         body = `<h3>${waveTitle(w)}</h3><p>${story({ wave: w.id, from: -1, v: v0 }, w.m)} The old word was ${form(w.old)}, the new one ${form(w.form)}.</p>`;
       }
       return `${body}<p>It began in ${place(v0, w.gen)} in year ${year(w.gen)} and ${n > 1 ? `reached ${plural(n, 'village')} by year ${year(last)}` : 'never left the village'}. The red line shows how far it had come by year ${year(state.gen)}.</p>
-        <div class="acts"><button type="button" ${act(() => replay(w))}>Watch it spread</button>${w.kind === 'sound' ? `<button type="button" ${act(() => go('changes'))}>Try such changes on your own word</button>` : ''}<button type="button" ${act(() => pickWave(-1))}>Close</button></div>`;
+        <div class="acts"><button type="button" ${act(() => replay(w))}>Watch it spread</button>${w.kind === 'sound' ? `<button type="button" ${act(() => (wear.goal ? pose(0) : go('changes')))}>Try such changes on your own word</button>` : ''}<button type="button" ${act(() => pickWave(-1))}>Close</button></div>`;
     });
   };
 
@@ -884,34 +884,41 @@
     $('pickword').value = own ? -1 : state.m;
   };
   const pickWave = (id) => { state.wave = id; state.near = false; state.again = null; moment(); };
-  const go = (id) => $(id).scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'start' });
+  // The alphabet table is drawn late; a jump to anything below it would stop short.
+  const settle = (id) => { if (!$('abc').innerHTML && $('abc').compareDocumentPosition($(id)) & 4) { abcSeen?.disconnect(); drawAbc(); } };
+  const go = (id) => settle(id) || $(id).scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'start' });
 
-  const wear = { steps: [], sent: 0 };
+  const wear = { steps: [], sent: 0, goal: null, told: false };
+  const pose = (n) => { Object.assign(wear, { goal: n ? T.wordRiddle(n) : null, steps: [], sent: 0, told: false }); drawWear(); go('changes'); };
   const sendWear = async (first, last) => {
-    const url = `https://islandoftongues.com/#wear-${wear.steps.map((n) => n + 1).join('-')}`, n = wear.steps.length, note = $('bench').querySelector('.sent');
-    const text = `I put “${first}” through ${n === 1 ? 'a sound change that really happened' : `${count(n)} sound changes that really happened`} in some language. It came out as “${last}”. What comes out of your name?`;
+    const q = wear.goal, url = `https://islandoftongues.com/#${q ? `riddle-${q.n}` : `wear-${wear.steps.map((n) => n + 1).join('-')}`}`, n = wear.steps.length, note = $('bench').querySelector('.sent');
+    const text = q ? `Can you turn “${word(q.m)}” into “${T.plain(q.to.s)}”? Three changes are enough, and each one has really happened in some language.${wear.told || !T.solved(q, T.wear(q.from, wear.steps).at(-1).w) ? '' : ` I needed ${count(n)}.`}` : `I put “${first}” through ${n === 1 ? 'a sound change that really happened' : `${count(n)} sound changes that really happened`} in some language. It came out as “${last}”. What comes out of your name?`;
     if (matchMedia('(pointer: coarse)').matches && navigator.share) {
       try { await navigator.share({ text: `${text} ${url}` }); return; } catch (e) { if (e.name === 'AbortError') return; }
     }
-    try { await navigator.clipboard.writeText(`${text} ${url}`); note.textContent = 'Copied, with your word in it. Paste it to a friend.'; } catch { note.textContent = url; }
+    try { await navigator.clipboard.writeText(`${text} ${url}`); note.textContent = q ? 'Copied. Paste it to a friend.' : 'Copied, with your word in it. Paste it to a friend.'; } catch { note.textContent = url; }
   };
   const drawWear = () => {
-    const typed = $('wearword').value.trim(), first = T.wordOf(typed, world.proto);
-    $('wearlead').textContent = wear.sent ? `Somebody put a word through ${wear.sent === 1 ? 'one change' : `${count(wear.sent)} changes`} and sent you the same ${wear.sent === 1 ? 'one' : count(wear.sent)}. Each of them really happened in some language. Type your name and see what comes out.` : 'Every change below has happened to a real language. Type a word and press one. Then press another.';
+    const goal = wear.goal, typed = $('wearword').value.trim(), first = goal ? goal.from : T.wordOf(typed, world.proto);
+    $('wearform').hidden = !!goal;
+    $('changes').querySelector('h2').textContent = goal ? `Turn “${word(goal.m)}” into “${W(goal.to)}”` : 'Wear a word down yourself';
+    $('wearlead').textContent = goal ? 'Three changes are enough. Each of them has happened to a real language. Be careful: the word that looks closest is not always on the way.' : wear.sent ? `Somebody put a word through ${wear.sent === 1 ? 'one change' : `${count(wear.sent)} changes`} and sent you the same ${wear.sent === 1 ? 'one' : count(wear.sent)}. Each of them really happened in some language. Type your name and see what comes out.` : 'Every change below has happened to a real language. Type a word and press one. Then press another.';
     fill($('bench'), (act) => {
       if (!first) return wear.steps.length ? `<ol class="recipe">${wear.steps.map((n) => `<li>${T.RULES[n].name}</li>`).join('')}</ol>` : '<p>Type at least one letter from the Latin, Cyrillic or Greek alphabet.</p>';
       const path = T.wear(first, wear.steps), { w, n, hit } = path.at(-1), ok = (q) => q === first || T.clean(q) || !T.clean(first), put = (q) => (ok(q) ? form(q) : '<span class="form">…</span>');
-      const far = path.map((s) => T.distance(first, s.w) > 0.38), since = path.slice(1, far.lastIndexOf(false) + 2).filter((s) => s.hit).length, full = wear.steps.length >= 30, next = full ? [] : T.fitting(w), good = next.filter(([, q]) => ok(q));
+      const far = path.map((s) => T.distance(first, s.w) > 0.38), since = path.slice(1, far.lastIndexOf(false) + 2).filter((s) => s.hit).length, full = wear.steps.length >= 30, done = goal && T.solved(goal, w), next = full || done ? [] : T.fitting(w), good = next.filter(([, q]) => ok(q));
       const step = (to) => act(() => { wear.steps = to; if (!to.length) wear.sent = 0; drawWear(); });
       const passed = path.filter((s) => !s.hit).length, rule = T.RULES[n], lit = (i) => { $('bench').querySelectorAll('.trail li').forEach((li, k) => li.classList.toggle('live', k === i)); };
-      const verdict = n < 0 ? `This is how the page hears it. ${cap(count(next.length))} of the ${T.RULES.length} changes find something in it.`
+      const used = wear.steps.length, verdict = done ? (wear.told ? '<b>This is one way.</b> There may be others.' : `<b>Done, in ${count(used)} changes.</b> ${used > 3 ? 'It can be done in three.' : 'There is no shorter way.'}`)
+        : goal ? (used ? `${cap(count(used))} ${used === 1 ? 'change' : 'changes'} so far.${used > 2 ? ' Not there yet. Press an earlier word to go back to it.' : ''}` : `This is how the page hears “${word(goal.m)}”.`) : n < 0 ? `This is how the page hears it. ${cap(count(next.length))} of the ${T.RULES.length} changes find something in it.`
         : far.at(-1) ? `By the island’s measure, people who say ${form(first)} no longer know this word. ${since === 1 ? 'One change was enough.' : `It took ${count(since)} changes.`}` : `By the island’s measure, people who say ${form(first)} still know this word.`;
-      return `<div class="said worn">${ear(act, () => path.map((s) => ({ w: s.w, voice: voice(state.village), gap: 0.3 })), 'Listen to every stage', lit)}<span class="form big">${put(w).replace(/<\/?span[^>]*>/g, '')}</span></div>
+      return `<div class="said worn">${ear(act, () => path.map((s) => ({ w: s.w, voice: voice(state.village), gap: 0.3 })), 'Listen to every stage', lit)}<span class="form big">${put(w).replace(/<\/?span[^>]*>/g, '')}</span>${goal && !done ? `<span class="aim">to ${form(goal.to)}</span>` : ''}</div>
         <p class="verdict2">${verdict}</p>
-        <ol class="trail">${path.map((s, i) => `<li><button type="button" ${step(wear.steps.slice(0, i))}>${s.hit ? put(s.w) : '<span class="form">same</span>'}</button><small>${i ? T.RULES[s.n].name : 'the word you typed'}</small></li>`).join('')}</ol>
+        <ol class="trail">${path.map((s, i) => `<li><button type="button" ${step(wear.steps.slice(0, i))}>${s.hit ? put(s.w) : '<span class="form">same</span>'}</button><small>${i ? T.RULES[s.n].name : goal ? 'the start' : 'the word you typed'}</small></li>`).join('')}</ol>
         <p class="case">${n < 0 ? 'Press a change. Its real case appears here.' : `<b>${rule.name}.</b> ${hit ? '' : 'It found nothing in this word. '}${rule.like}`}${passed > 1 ? ` <span class="meta">${cap(count(passed))} of these changes found nothing in your word.</span>` : ''}</p>
-        <div class="acts"><button type="button" class="solid"${good.length ? '' : ' disabled'} ${act(() => { wear.steps.push(good[Math.floor(Math.random() * good.length)][0]); drawWear(); })}>Let chance choose</button><button type="button"${n < 0 ? ' disabled' : ''} ${step(wear.steps.slice(0, -1))}>Undo</button><button type="button"${n < 0 || !ok(w) ? ' disabled' : ''} ${act(() => sendWear(typed, W(w)))}>Send it</button></div><p class="meta sent" role="status"></p>
-        <h3>${next.length ? 'What could happen next' : full ? 'Thirty changes are enough for one word' : 'Nothing on the list can change this word any more'}</h3>
+        ${goal ? `<div class="acts">${done ? `<button type="button" class="solid" ${act(() => pose(1 + Math.floor(Math.random() * 9999)))}>Another riddle</button>` : `<button type="button"${used ? '' : ' disabled'} ${step(wear.steps.slice(0, -1))}>Undo</button><button type="button" ${act(() => { wear.steps = [...goal.steps]; wear.told = true; drawWear(); })}>Show me a way</button>`}<button type="button" ${act(() => sendWear())}>Send it</button><button type="button" ${act(() => pose(0))}>Use my own word</button></div>`
+          : `<div class="acts"><button type="button" class="solid"${good.length ? '' : ' disabled'} ${act(() => { wear.steps.push(good[Math.floor(Math.random() * good.length)][0]); drawWear(); })}>Let chance choose</button><button type="button"${n < 0 ? ' disabled' : ''} ${step(wear.steps.slice(0, -1))}>Undo</button><button type="button"${n < 0 || !ok(w) ? ' disabled' : ''} ${act(() => sendWear(typed, W(w)))}>Send it</button><button type="button" ${act(() => pose(1 + Math.floor(Math.random() * 9999)))}>Give me a riddle</button></div>`}<p class="meta sent" role="status"></p>
+        <h3>${done ? '' : next.length ? 'What could happen next' : full ? 'Thirty changes are enough for one word' : 'Nothing on the list can change this word any more'}</h3>
         <div class="nexts">${next.map(([k, q]) => `<button type="button"${ok(q) ? '' : ' disabled'} ${step([...wear.steps, k])}><span>${T.RULES[k].name}</span>${ok(q) ? form(q) : '<small>would make it a rude word</small>'}</button>`).join('')}</div>`;
     });
     const trail = $('bench').querySelector('.trail');
@@ -924,15 +931,17 @@
     }).join('')}</ul>`).join('')}`;
   };
   const openWear = () => {
-    const q = /^#(changes|wear((?:-\d{1,2}){1,30}))$/.exec(location.hash);
+    const q = /^#(changes|wear((?:-\d{1,2}){1,30})|riddle-(\d{1,4}))$/.exec(location.hash);
     if (!q) return false;
-    if (q[2]) {
+    if (q[3]) setTimeout(() => pose(+q[3] || 1), 300);
+    else if (q[2]) {
+      wear.goal = null;
       wear.steps = q[2].split('-').slice(1).map((n) => n - 1).filter((n) => T.RULES[n]);
       wear.sent = wear.steps.length;
       $('wearword').value = '';
       drawWear();
     } else $('allchanges').open = true;
-    setTimeout(() => $(q[2] ? 'changes' : 'allchanges').scrollIntoView({ block: 'start' }), 300);
+    if (!q[3]) setTimeout(() => { const id = q[2] ? 'changes' : 'allchanges'; settle(id); $(id).scrollIntoView({ block: 'start' }); }, 300);
     return true;
   };
 
@@ -1084,6 +1093,7 @@
     $('myname').oninput = (e) => e.target.setCustomValidity('');
     $('lifeplace').onchange = (e) => { state.village = +e.target.value; moment(); drawLife(); };
     $('mode').onchange = (e) => { state.mode = e.target.value; moment(); drawLife(); drawFossils(); drawStory(); drawName(); drawGame(); drawDead(); drawFind(); drawWear(); };
+    $('riddle').onclick = () => pose(8);
     $('wearword').oninput = drawWear;
     $('wearform').onsubmit = (e) => { e.preventDefault(); $('wearword').blur(); };
     $('tool').onchange = (e) => { state.tool = e.target.value; view.setTool(state.tool); status(); };
@@ -1111,7 +1121,7 @@
     $('writenote').onclick = () => { if (state.luck) refuse('Notes can only be written in the first history of an island. Press “Back to the first history” below the map.'); else if (state.strokes.length) refuse('Notes can only be written on an island whose land has not been changed. Press “Original island” first.'); else turnFind(blankNote(), true); };
     $('fresh').onclick = () => { state.seed = String(1 + Math.floor(Math.random() * 9999)); state.strokes = []; state.luck = 0; rebuild(); };
     $('home').onclick = (e) => { e.preventDefault(); if (alone) turnFind(null); scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' }); };
-    document.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => go(b.dataset.go); });
+    document.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => (b.dataset.go === 'changes' && wear.goal ? pose(0) : go(b.dataset.go)); });
     $('board').addEventListener('keydown', (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey || !round || state.game.done) return;
       const x = [...world.proto.vows, ...world.proto.cons].find((q) => q === e.key.toLowerCase());

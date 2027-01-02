@@ -301,6 +301,9 @@ a.button:hover { background: color-mix(in srgb, currentColor 12%, transparent); 
 #bench { display: grid; gap: 14px; }
 .worn { position: sticky; top: 0; z-index: 2; background: var(--paper); padding-block: 6px; }
 @media (max-width: 759px) { .verdict2 { min-height: 4.5em; } .case { min-height: 4.5em; } }
+.aim { margin-inline-start: auto; font-weight: 600; color: var(--red); }
+.aim .form { font-size: clamp(24px, 5vw, 40px); font-weight: 400; }
+#bench h3:empty { display: none; }
 .recipe { margin: 0; padding-inline-start: 1.5em; font-weight: 600; }
 .worn .big { font-size: clamp(34px, 7vw, 64px); line-height: 1.1; overflow-wrap: anywhere; }
 .trail { list-style: none; margin: 0; padding: 3px 3px 10px; display: flex; gap: 10px; overflow-x: auto; }
