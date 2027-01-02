@@ -954,22 +954,26 @@
     const other = west && !left ? T.speakLatin(west) : null, n = other ? T.shared(other, now) : T.shared(LATIN.map((x) => x.w), now), all = (k) => (k === 10 ? 'all ten' : k ? `${count(k)} of the ten` : 'none of the ten');
     $('wearform').hidden = true;
     $('changes').querySelector('h2').textContent = other ? (n > 7 ? 'You still understand each other' : n > 4 ? 'You still catch most of it' : 'You have become foreigners') : left ? (west ? 'A friend changed these words. Now you' : 'Make your own language out of Latin') : 'Your language is ready';
-    $('wearlead').textContent = other ? `Two people began with the same ten words of Latin and chose ${count(FULL)} sound changes each. By the island’s measure, they would still know ${all(n)} words.`
+    $('wearlead').textContent = other ? `Two people began with the same ten words of Latin and chose ${count(FULL)} sound changes each. By the island’s measure, they would still know ${all(n)} words.${sent ? ' The first language belongs to the one who began, the second to the one who answered.' : ''}`
       : !left ? `By the island’s measure, somebody who speaks Latin would still know ${all(n)} words. Now let a friend begin with the same Latin, without seeing what you did.`
       : west ? `They began with the same ten words of Latin and chose ${count(FULL)} sound changes. Choose ${count(FULL)} of your own. Then you see both languages, and whether you still understand each other.`
       : `A sound change does not pick one word. It takes every word it can reach. Choose ${count(FULL)}, each of which has really happened somewhere, and see what is left of ten words of Latin.`;
     fill($('bench'), (act) => {
       const step = (to) => act(() => { latin.east = to; latin.sent = false; drawLatin(); });
       const hear = (ws, label) => ear(act, () => ws.map((w) => ({ w, voice: voice(state.village), gap: 0.3 })), label);
-      const again = `<button type="button" ${act(startLatin)}>Start again</button>`, away = `<button type="button" ${act(leaveLatin)}>See an island full of such languages</button>`;
+      const again = `<button type="button"${sent ? ' class="solid"' : ''} ${act(startLatin)}>${sent ? 'Make another language' : 'Start again'}</button>`, away = `<button type="button" ${act(leaveLatin)}>See an island full of such languages</button>`;
       if (!left) {
         const mine = sent ? 'The second' : 'Yours', theirs = sent ? 'The first' : 'Your friend’s';
         const past = (title, steps) => `<div><h3>${title}</h3><ol class="recipe">${steps.map((k) => `<li>${T.RULES[k].name}<small>${T.RULES[k].like}</small></li>`).join('')}</ol></div>`;
-        const met = T.metReal(now), names = met.map(([, r, l]) => `<i>${r}</i> (${l})`);
-        return `<div class="fates"><div><div class="tablebox"><table class="ten"><thead><tr><th>Latin</th>${other ? `<th>${theirs} ${hear(other, `Listen: ${theirs}`)}</th>` : ''}<th>${mine} ${hear(now, `Listen: ${mine}`)}</th></tr></thead><tbody>${LATIN.map((x, i) => `<tr${T.distance(other ? other[i] : x.w, now[i]) > 0.38 ? ' class="lost"' : ''}><th><i lang="la">${x.latin}</i> <small>${x.id}</small></th>${other ? `<td>${put(other[i])}</td>` : ''}<td>${put(now[i])}</td></tr>`).join('')}</tbody></table></div>
+        const found = (who, ws) => {
+          const q = T.metReal(ws), names = q.map(([, r, l]) => `<i>${r}</i> (${l})`);
+          return q.length ? `<p>${who} arrived at ${q.length === 1 ? 'a word that is' : 'words that are'} real, or very nearly: ${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0]}.</p>` : '';
+        };
+        const met = [...T.metReal(now), ...(other ? T.metReal(other) : [])];
+        return `<div class="twin"><div><div class="tablebox"><table class="ten"><thead><tr><th>Latin</th>${other ? `<th>${theirs} ${hear(other, `Listen: ${theirs}`)}</th>` : ''}<th>${mine} ${hear(now, `Listen: ${mine}`)}</th></tr></thead><tbody>${LATIN.map((x, i) => `<tr${T.distance(other ? other[i] : x.w, now[i]) > 0.38 ? ' class="lost"' : ''}><th><i lang="la">${x.latin}</i> <small>${x.id}</small></th>${other ? `<td>${put(other[i])}</td>` : ''}<td>${put(now[i])}</td></tr>`).join('')}</tbody></table></div>
           <p class="meta">Red: ${other ? 'the two would not know each other’s word.' : 'somebody who speaks Latin would not know the word.'}</p>
           <div class="acts">${sent ? '' : `<button type="button" class="solid" ${act(sendLatin)}>${other ? 'Send the result back' : 'Send it to a friend'}</button>`}${sent ? '' : `<button type="button" ${step(east.slice(0, -1))}>Undo the last change</button>`}${again}${away}</div><p class="meta sent" role="status"></p></div>
-          <div><h3>What really became of them</h3>${met.length ? `<p>${sent ? 'The second language' : 'You'} arrived at ${met.length === 1 ? 'a word that is' : 'words that are'} real, or very nearly: ${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0]}.</p>` : ''}
+          <div><h3>What really became of them</h3>${other ? found(sent ? 'The first language' : 'Your friend', other) : ''}${found(sent ? 'The second language' : 'You', now)}
           <div class="tablebox"><table class="ten real"><thead><tr><th>Latin</th><th>Spanish</th><th>French</th><th>Italian</th></tr></thead><tbody>${LATIN.map((x) => `<tr><th><i lang="la">${x.latin}</i></th>${x.real.map((r, k) => `<td lang="${['es', 'fr', 'it'][k]}">${met.some((q) => q[1] === r) ? `<mark>${r}</mark>` : r}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
           <p class="meta">Real languages had far more than ${count(FULL)} changes, and about two thousand years. The Latin words stand here without the final m that many of them had in old texts. People had stopped saying it.</p></div></div>
           <div class="pasts">${other ? past(`${theirs}: the changes`, west) : ''}${past(`${mine}: the changes`, east)}</div>`;

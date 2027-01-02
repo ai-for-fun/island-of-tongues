@@ -314,11 +314,11 @@ a.button:hover { background: color-mix(in srgb, currentColor 12%, transparent); 
 .latin .acts button { padding-inline: 12px; }
 .ten .form { font-size: 26px; line-height: 1.15; }
 .ten .lost .form { color: var(--red); }
-.fates { display: grid; gap: 28px 64px; }
-.fates > div { display: grid; gap: 14px; align-content: start; min-width: 0; }
-.fates p { margin: 0; }
-.fates mark { background: #f0c24b; color: #0b2730; padding: 1px 5px; }
-@media (min-width: 1000px) { .fates { grid-template-columns: 1fr 1fr; } }
+.twin { display: grid; gap: 28px 64px; }
+.twin > div { display: grid; gap: 14px; align-content: start; min-width: 0; }
+.twin p { margin: 0; }
+.twin mark { background: #f0c24b; color: #0b2730; padding: 1px 5px; }
+@media (min-width: 1000px) { .twin {grid-template-columns: 1fr 1fr; } }
 .pasts { display: flex; flex-wrap: wrap; gap: 20px 56px; }
 .pasts > div { flex: 1 1 280px; max-width: 560px; }
 .pasts small { display: block; font-size: 15.5px; font-weight: 400; margin-bottom: 6px; }
