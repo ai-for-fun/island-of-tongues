@@ -889,7 +889,14 @@
   const go = (id) => settle(id) || $(id).scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'start' });
 
   const wear = { steps: [], sent: 0, goal: null, told: false };
-  const pose = (n) => { Object.assign(wear, { goal: n ? T.wordRiddle(n) : null, steps: [], sent: 0, told: false }); drawWear(); go('changes'); };
+  const posed = new Set();
+  const nextRiddle = () => T.GOOD_RIDDLES.find((n) => !posed.has(n)) ?? 1 + Math.floor(Math.random() * 9999);
+  const pose = (n) => {
+    posed.add(n);
+    Object.assign(wear, { goal: n ? T.wordRiddle(n) : null, steps: [], sent: 0, told: false });
+    drawWear();
+    go('changes');
+  };
   const sendWear = async (first, last) => {
     const q = wear.goal, url = `https://islandoftongues.com/#${q ? `riddle-${q.n}` : `wear-${wear.steps.map((n) => n + 1).join('-')}`}`, n = wear.steps.length, note = $('bench').querySelector('.sent');
     const text = q ? `Can you turn “${word(q.m)}” into “${T.plain(q.to.s)}”? Three changes are enough, and each one has really happened in some language.${wear.told || !T.solved(q, T.wear(q.from, wear.steps).at(-1).w) ? '' : ` I needed ${count(n)}.`}` : `I put “${first}” through ${n === 1 ? 'a sound change that really happened' : `${count(n)} sound changes that really happened`} in some language. It came out as “${last}”. What comes out of your name?`;
@@ -916,8 +923,8 @@
         <p class="verdict2">${verdict}</p>
         <ol class="trail">${path.map((s, i) => `<li><button type="button" ${step(wear.steps.slice(0, i))}>${s.hit ? put(s.w) : '<span class="form">same</span>'}</button><small>${i ? T.RULES[s.n].name : goal ? 'the start' : 'the word you typed'}</small></li>`).join('')}</ol>
         <p class="case">${n < 0 ? 'Press a change. Its real case appears here.' : `<b>${rule.name}.</b> ${hit ? '' : 'It found nothing in this word. '}${rule.like}`}${passed > 1 ? ` <span class="meta">${cap(count(passed))} of these changes found nothing in your word.</span>` : ''}</p>
-        ${goal ? `<div class="acts">${done ? `<button type="button" class="solid" ${act(() => pose(1 + Math.floor(Math.random() * 9999)))}>Another riddle</button>` : `<button type="button"${used ? '' : ' disabled'} ${step(wear.steps.slice(0, -1))}>Undo</button><button type="button" ${act(() => { wear.steps = [...goal.steps]; wear.told = true; drawWear(); })}>Show me a way</button>`}<button type="button" ${act(() => sendWear())}>Send it</button><button type="button" ${act(() => pose(0))}>Use my own word</button></div>`
-          : `<div class="acts"><button type="button" class="solid"${good.length ? '' : ' disabled'} ${act(() => { wear.steps.push(good[Math.floor(Math.random() * good.length)][0]); drawWear(); })}>Let chance choose</button><button type="button"${n < 0 ? ' disabled' : ''} ${step(wear.steps.slice(0, -1))}>Undo</button><button type="button"${n < 0 || !ok(w) ? ' disabled' : ''} ${act(() => sendWear(typed, W(w)))}>Send it</button><button type="button" ${act(() => pose(1 + Math.floor(Math.random() * 9999)))}>Give me a riddle</button></div>`}<p class="meta sent" role="status"></p>
+        ${goal ? `<div class="acts">${done ? `<button type="button" class="solid" ${act(() => pose(nextRiddle()))}>Another riddle</button>` : `<button type="button"${used ? '' : ' disabled'} ${step(wear.steps.slice(0, -1))}>Undo</button><button type="button" ${act(() => { wear.steps = [...goal.steps]; wear.told = true; drawWear(); })}>Show me a way</button>`}<button type="button" ${act(() => sendWear())}>Send it</button><button type="button" ${act(() => pose(0))}>Use my own word</button></div>`
+          : `<div class="acts"><button type="button" class="solid"${good.length ? '' : ' disabled'} ${act(() => { wear.steps.push(good[Math.floor(Math.random() * good.length)][0]); drawWear(); })}>Let chance choose</button><button type="button"${n < 0 ? ' disabled' : ''} ${step(wear.steps.slice(0, -1))}>Undo</button><button type="button"${n < 0 || !ok(w) ? ' disabled' : ''} ${act(() => sendWear(typed, W(w)))}>Send it</button><button type="button" ${act(() => pose(nextRiddle()))}>Give me a riddle</button></div>`}<p class="meta sent" role="status"></p>
         <h3>${done ? '' : next.length ? 'What could happen next' : full ? 'Thirty changes are enough for one word' : 'Nothing on the list can change this word any more'}</h3>
         <div class="nexts">${next.map(([k, q]) => `<button type="button"${ok(q) ? '' : ' disabled'} ${step([...wear.steps, k])}><span>${T.RULES[k].name}</span>${ok(q) ? form(q) : '<small>would make it a rude word</small>'}</button>`).join('')}</div>`;
     });
@@ -1093,7 +1100,7 @@
     $('myname').oninput = (e) => e.target.setCustomValidity('');
     $('lifeplace').onchange = (e) => { state.village = +e.target.value; moment(); drawLife(); };
     $('mode').onchange = (e) => { state.mode = e.target.value; moment(); drawLife(); drawFossils(); drawStory(); drawName(); drawGame(); drawDead(); drawFind(); drawWear(); };
-    $('riddle').onclick = () => pose(8);
+    $('riddle').onclick = () => pose(nextRiddle());
     $('wearword').oninput = drawWear;
     $('wearform').onsubmit = (e) => { e.preventDefault(); $('wearword').blur(); };
     $('tool').onchange = (e) => { state.tool = e.target.value; view.setTool(state.tool); status(); };

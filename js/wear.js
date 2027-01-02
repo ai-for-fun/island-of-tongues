@@ -50,5 +50,7 @@
     }
     return null;
   };
+  // Riddles whose goal is an English word too, such as salt to salad.
+  T.GOOD_RIDDLES = [8, 6650, 100, 1191, 79, 15, 1122, 465, 5094, 136, 1359, 728, 252, 701, 1747, 2993, 6069, 721, 1343, 135, 1037, 181, 3028, 594, 1666, 59, 291, 3617, 5302, 1014, 656, 1318, 2004, 1968, 624, 907, 568, 5505];
   T.solved = (riddle, w) => look(w) === look(riddle.to);
 })();

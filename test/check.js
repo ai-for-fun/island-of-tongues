@@ -122,6 +122,7 @@ for (const q of riddles) {
   assert(T.solved(q, T.wear(q.from, q.steps).at(-1).w), `riddle ${q.n} is not solved by its own way`);
   for (const [, a] of T.fitting(q.from)) assert(!T.solved(q, a) && !(T.clean(a) && T.fitting(a).some(([, b]) => T.solved(q, b))), `riddle ${q.n} can be solved in fewer than three changes`);
 }
+assert.equal(T.GOOD_RIDDLES.map((n) => T.wordRiddle(n)).map((q) => T.plain(q.to.s)).join(' '), 'pater salad one moth here son bind pig hold hare son bone oat ear sigh slip bite war far tog hive bay sir soar wise saw hot bather hone soda user beg sang washer chili sad awe nit', 'a riddle from the good ones has another goal');
 const posed = require('crypto').createHash('sha256').update(riddles.slice(0, 50).map((q) => q.m + T.plain(q.to.s)).join()).digest('hex').slice(0, 16);
 assert.equal(posed, 'cd569f6eb51d572e', 'links to riddles would ask something else');
 
