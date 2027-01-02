@@ -905,7 +905,94 @@
     }
     try { await navigator.clipboard.writeText(`${text} ${url}`); note.textContent = q ? 'Copied. Paste it to a friend.' : 'Copied, with your word in it. Paste it to a friend.'; } catch { note.textContent = url; }
   };
+  // Latin split between two people: west began, east answers. The west stays hidden until the east is ready.
+  const LATIN = T.LATIN, FULL = T.LATIN_STEPS;
+  let latin = null;
+  const setLatin = (q) => {
+    const on = !!q;
+    if (on !== document.body.classList.contains('latin')) {
+      document.body.classList.toggle('latin', on);
+      document.title = on ? 'Ten words of Latin' : TITLE;
+      if (!on) {
+        if (/^#latin/.test(location.hash)) history.replaceState(null, '', '#' + encode());
+        view.resize();
+        drawMap(true);
+        drawTree();
+      }
+    }
+    latin = q;
+    drawWear();
+  };
+  const startLatin = () => {
+    if (!/^#latin$/.test(location.hash)) history.pushState(null, '', '#latin');
+    setLatin({ west: null, east: [], sent: false });
+    scrollTo({ top: 0 });
+  };
+  const leaveLatin = () => { setLatin(null); scrollTo({ top: 0 }); };
+  const latinCode = (steps) => steps.map((n) => n + 1).join('-');
+  const sendLatin = async () => {
+    const { west, east } = latin, note = $('bench').querySelector('.sent');
+    let text = `I made a language out of ten Latin words, with ${count(FULL)} sound changes that really happened somewhere. Make yours from the same ten, and see whether we still understand each other.`, code = latinCode(east);
+    if (west) {
+      const a = T.speakLatin(west), b = T.speakLatin(east), n = T.shared(a, b);
+      const i = LATIN.map((x, k) => k).filter((k) => T.clean(a[k]) && T.clean(b[k])).sort((x, y) => T.distance(a[y], b[y]) - T.distance(a[x], b[x]))[0];
+      text = `We both started from the same ten Latin words. ${cap(count(FULL))} sound changes each, and we would still know ${n === 10 ? 'all ten' : n ? `${count(n)} of the ten` : 'none of them'}.${i === undefined ? '' : ` Your word for “${LATIN[i].id}” is “${T.plain(a[i].s)}”, mine is “${T.plain(b[i].s)}”.`}`;
+      code = `${latinCode(west)}.${code}`;
+    }
+    const url = `https://islandoftongues.com/#latin-${code}`;
+    if (matchMedia('(pointer: coarse)').matches && navigator.share) {
+      try { await navigator.share({ text: `${text} ${url}` }); return; } catch (e) { if (e.name === 'AbortError') return; }
+    }
+    try { await navigator.clipboard.writeText(`${text} ${url}`); note.textContent = 'Copied. Paste it to a friend.'; } catch { note.textContent = url; }
+  };
+  const seeLatin = () => {
+    const el = $('bench').querySelector('.tenwords') || $('changes').querySelector('h2'), top = el.getBoundingClientRect().top;
+    if (top < 0) scrollTo({ top: scrollY + top - 12, behavior: calm.matches ? 'auto' : 'smooth' });
+  };
+  const drawLatin = () => {
+    const { west, east, sent } = latin, left = FULL - east.length, now = T.speakLatin(east), was = T.speakLatin(east.slice(0, -1)), put = (w) => (T.clean(w) ? form(w) : '<span class="form">…</span>');
+    const other = west && !left ? T.speakLatin(west) : null, n = other ? T.shared(other, now) : T.shared(LATIN.map((x) => x.w), now), all = (k) => (k === 10 ? 'all ten' : k ? `${count(k)} of the ten` : 'none of the ten');
+    $('wearform').hidden = true;
+    $('changes').querySelector('h2').textContent = other ? (n > 7 ? 'You still understand each other' : n > 4 ? 'You still catch most of it' : 'You have become foreigners') : left ? (west ? 'A friend changed these words. Now you' : 'Make your own language out of Latin') : 'Your language is ready';
+    $('wearlead').textContent = other ? `Two people began with the same ten words of Latin and chose ${count(FULL)} sound changes each. By the island’s measure, they would still know ${all(n)} words.`
+      : !left ? `By the island’s measure, somebody who speaks Latin would still know ${all(n)} words. Now let a friend begin with the same Latin, without seeing what you did.`
+      : west ? `They began with the same ten words of Latin and chose ${count(FULL)} sound changes. Choose ${count(FULL)} of your own. Then you see both languages, and whether you still understand each other.`
+      : `A sound change does not pick one word. It takes every word it can reach. Choose ${count(FULL)}, each of which has really happened somewhere, and see what is left of ten words of Latin.`;
+    fill($('bench'), (act) => {
+      const step = (to) => act(() => { latin.east = to; latin.sent = false; drawLatin(); });
+      const hear = (ws, label) => ear(act, () => ws.map((w) => ({ w, voice: voice(state.village), gap: 0.3 })), label);
+      const again = `<button type="button" ${act(startLatin)}>Start again</button>`, away = `<button type="button" ${act(leaveLatin)}>See an island full of such languages</button>`;
+      if (!left) {
+        const mine = sent ? 'The second' : 'Yours', theirs = sent ? 'The first' : 'Your friend’s';
+        const past = (title, steps) => `<div><h3>${title}</h3><ol class="recipe">${steps.map((k) => `<li>${T.RULES[k].name}<small>${T.RULES[k].like}</small></li>`).join('')}</ol></div>`;
+        const met = T.metReal(now), names = met.map(([, r, l]) => `<i>${r}</i> (${l})`);
+        return `<div class="fates"><div><div class="tablebox"><table class="ten"><thead><tr><th>Latin</th>${other ? `<th>${theirs} ${hear(other, `Listen: ${theirs}`)}</th>` : ''}<th>${mine} ${hear(now, `Listen: ${mine}`)}</th></tr></thead><tbody>${LATIN.map((x, i) => `<tr${T.distance(other ? other[i] : x.w, now[i]) > 0.38 ? ' class="lost"' : ''}><th><i lang="la">${x.latin}</i> <small>${x.id}</small></th>${other ? `<td>${put(other[i])}</td>` : ''}<td>${put(now[i])}</td></tr>`).join('')}</tbody></table></div>
+          <p class="meta">Red: ${other ? 'the two would not know each other’s word.' : 'somebody who speaks Latin would not know the word.'}</p>
+          <div class="acts">${sent ? '' : `<button type="button" class="solid" ${act(sendLatin)}>${other ? 'Send the result back' : 'Send it to a friend'}</button>`}${sent ? '' : `<button type="button" ${step(east.slice(0, -1))}>Undo the last change</button>`}${again}${away}</div><p class="meta sent" role="status"></p></div>
+          <div><h3>What really became of them</h3>${met.length ? `<p>${sent ? 'The second language' : 'You'} arrived at ${met.length === 1 ? 'a word that is' : 'words that are'} real, or very nearly: ${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0]}.</p>` : ''}
+          <div class="tablebox"><table class="ten real"><thead><tr><th>Latin</th><th>Spanish</th><th>French</th><th>Italian</th></tr></thead><tbody>${LATIN.map((x) => `<tr><th><i lang="la">${x.latin}</i></th>${x.real.map((r, k) => `<td lang="${['es', 'fr', 'it'][k]}">${met.some((q) => q[1] === r) ? `<mark>${r}</mark>` : r}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+          <p class="meta">Real languages had far more than ${count(FULL)} changes, and about two thousand years. The Latin words stand here without the final m that many of them had in old texts. People had stopped saying it.</p></div></div>
+          <div class="pasts">${other ? past(`${theirs}: the changes`, west) : ''}${past(`${mine}: the changes`, east)}</div>`;
+      }
+      const pick = (k) => act(() => { latin.east = [...east, k()]; drawLatin(); seeLatin(); });
+      const last = T.RULES[east.at(-1)], next = T.reaching(now), good = next.filter(([, q]) => q.every(T.clean));
+      return `<ul class="tenwords">${LATIN.map((x, i) => `<li${east.length && !T.same(was[i], now[i]) ? ' class="hit"' : ''}><small>${x.id}</small>${put(now[i])}</li>`).join('')}</ul>
+        <p class="case">${last ? `<b>${last.name}.</b> ${last.like}` : 'This is how the page hears the ten words. Press a change below.'}</p>
+        <div class="acts"><b>${cap(count(left))} left</b><button type="button"${east.length ? '' : ' disabled'} ${step(east.slice(0, -1))}>Undo</button><button type="button"${good.length ? '' : ' disabled'} ${pick(() => good[Math.floor(Math.random() * good.length)][0])}>Let chance choose</button></div>
+        <div class="nexts">${next.map(([k, q, hit]) => { const i = hit.find((j) => T.clean(q[j])) ?? hit[0], ok = q.every(T.clean); return `<button type="button"${ok ? '' : ' disabled'} ${pick(() => k)}><span>${T.RULES[k].name}</span>${ok ? `<small>${hit.length === 1 ? 'one word' : `${count(hit.length)} words`}, such as</small>${form(q[i])}` : '<small>would make a rude word</small>'}</button>`; }).join('')}</div><div class="acts">${away}</div>`;
+    });
+  };
+  const openLatin = () => {
+    const q = /^#latin((?:-\d{1,2})*)(?:\.(\d{1,2}(?:-\d{1,2})*))?$/.exec(location.hash);
+    if (!q) return false;
+    const read = (s) => { const steps = (s || '').split('-').filter(Boolean).map((n) => n - 1); return steps.length === FULL && steps.every((n) => T.RULES[n]) ? steps : null; };
+    const west = read(q[1]), east = west && read(q[2]);
+    setLatin({ west, east: east || [], sent: !!east });
+    scrollTo({ top: 0 });
+    return true;
+  };
   const drawWear = () => {
+    if (latin) return drawLatin();
     const goal = wear.goal, typed = $('wearword').value.trim(), first = goal ? goal.from : T.wordOf(typed, world.proto);
     $('wearform').hidden = !!goal;
     $('changes').querySelector('h2').textContent = goal ? `Turn “${word(goal.m)}” into “${W(goal.to)}”` : 'Wear a word down yourself';
@@ -916,7 +1003,7 @@
       const far = path.map((s) => T.distance(first, s.w) > 0.38), since = path.slice(1, far.lastIndexOf(false) + 2).filter((s) => s.hit).length, full = wear.steps.length >= 30, done = goal && T.solved(goal, w), next = full || done ? [] : T.fitting(w), good = next.filter(([, q]) => ok(q));
       const step = (to) => act(() => { wear.steps = to; if (!to.length) wear.sent = 0; drawWear(); });
       const passed = path.filter((s) => !s.hit).length, rule = T.RULES[n], lit = (i) => { $('bench').querySelectorAll('.trail li').forEach((li, k) => li.classList.toggle('live', k === i)); };
-      const used = wear.steps.length, verdict = done ? (wear.told ? '<b>This is one way.</b> There may be others.' : `<b>Done, in ${count(used)} changes.</b> ${used > 3 ? 'It can be done in three.' : 'There is no shorter way.'}`)
+      const used = wear.steps.length, verdict = done ? (wear.told ? '<b>This is one way.</b> There may be others.' : `<b>Done, in ${count(used)} changes.</b> ${used > 3 ? 'It can be done in three.' : 'There is no shorter way.'}${goal.n === 6650 ? ' The real word salad took another road, but it goes back to salt too: Latin sal.' : ''}`)
         : goal ? (used ? `${cap(count(used))} ${used === 1 ? 'change' : 'changes'} so far.${used > 2 ? ' Not there yet. Press an earlier word to go back to it.' : ''}` : `This is how the page hears “${word(goal.m)}”.`) : n < 0 ? `This is how the page hears it. ${cap(count(next.length))} of the ${T.RULES.length} changes find something in it.`
         : far.at(-1) ? `By the island’s measure, people who say ${form(first)} no longer know this word. ${since === 1 ? 'One change was enough.' : `It took ${count(since)} changes.`}` : `By the island’s measure, people who say ${form(first)} still know this word.`;
       return `<div class="said worn">${ear(act, () => path.map((s) => ({ w: s.w, voice: voice(state.village), gap: 0.3 })), 'Listen to every stage', lit)}<span class="form big">${put(w).replace(/<\/?span[^>]*>/g, '')}</span>${goal && !done ? `<span class="aim">to ${form(goal.to)}</span>` : ''}</div>
@@ -1083,7 +1170,7 @@
     drawWear();
     drawList();
     bind();
-    openWear();
+    openLatin() || openWear();
     for (const f of ['17px', '700 17px']) document.fonts?.load(`${f} "Gentium Plus"`, 'aʃŋθɣëũ').then(() => drawMap(true), () => {});
     document.fonts?.ready.then(() => drawMap(true));
   };
@@ -1101,6 +1188,7 @@
     $('lifeplace').onchange = (e) => { state.village = +e.target.value; moment(); drawLife(); };
     $('mode').onchange = (e) => { state.mode = e.target.value; moment(); drawLife(); drawFossils(); drawStory(); drawName(); drawGame(); drawDead(); drawFind(); drawWear(); };
     $('riddle').onclick = () => pose(nextRiddle());
+    $('latin').onclick = startLatin;
     $('wearword').oninput = drawWear;
     $('wearform').onsubmit = (e) => { e.preventDefault(); $('wearword').blur(); };
     $('tool').onchange = (e) => { state.tool = e.target.value; view.setTool(state.tool); status(); };
@@ -1127,7 +1215,7 @@
     const refuse = (text) => { status(); $('status').prepend(text); $('status').scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'center' }); };
     $('writenote').onclick = () => { if (state.luck) refuse('Notes can only be written in the first history of an island. Press “Back to the first history” below the map.'); else if (state.strokes.length) refuse('Notes can only be written on an island whose land has not been changed. Press “Original island” first.'); else turnFind(blankNote(), true); };
     $('fresh').onclick = () => { state.seed = String(1 + Math.floor(Math.random() * 9999)); state.strokes = []; state.luck = 0; rebuild(); };
-    $('home').onclick = (e) => { e.preventDefault(); if (alone) turnFind(null); scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' }); };
+    $('home').onclick = (e) => { e.preventDefault(); if (alone) turnFind(null); if (latin) setLatin(null); scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' }); };
     document.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => (b.dataset.go === 'changes' && wear.goal ? pose(0) : go(b.dataset.go)); });
     $('board').addEventListener('keydown', (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey || !round || state.game.done) return;
@@ -1138,6 +1226,8 @@
     addEventListener('hashchange', () => {
       const q = decode(location.hash) || (!location.hash && encode() !== `isle-${START}` ? { seed: START, strokes: [] } : null);
       if (alone && !q?.sent) turnFind(null);
+      if (openLatin()) return;
+      if (latin) setLatin(null);
       if (openWear()) return;
       if (!q || location.hash === '#' + encode()) return;
       Object.assign(state, { near: false, luck: 0 }, q);

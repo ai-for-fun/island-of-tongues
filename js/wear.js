@@ -53,4 +53,25 @@
   // Riddles whose goal is an English word too, such as salt to salad.
   T.GOOD_RIDDLES = [8, 6650, 100, 1191, 79, 15, 1122, 465, 5094, 136, 1359, 728, 252, 701, 1747, 2993, 6069, 721, 1343, 135, 1037, 181, 3028, 594, 1666, 59, 291, 3617, 5302, 1014, 656, 1318, 2004, 1968, 624, 907, 568, 5505];
   T.solved = (riddle, w) => look(w) === look(riddle.to);
+
+  // Meaning, Latin without its final m, the sounds with the stressed vowel in capitals, then Spanish, French, Italian. Links depend on this list.
+  T.LATIN = [
+    ['moon', 'luna', 'lUna', 'luna', 'lune', 'luna'],
+    ['star', 'stella', 'stEla', 'estrella', 'étoile', 'stella'],
+    ['night', 'nocte', 'nOkte', 'noche', 'nuit', 'notte'],
+    ['milk', 'lacte', 'lAkte', 'leche', 'lait', 'latte'],
+    ['bread', 'pane', 'pAne', 'pan', 'pain', 'pane'],
+    ['full', 'plenu', 'plEnu', 'lleno', 'plein', 'pieno'],
+    ['goat', 'capra', 'kApra', 'cabra', 'chèvre', 'capra'],
+    ['life', 'vita', 'vIta', 'vida', 'vie', 'vita'],
+    ['door', 'porta', 'pOrta', 'puerta', 'porte', 'porta'],
+    ['friend', 'amicu', 'amIku', 'amigo', 'ami', 'amico'],
+  ].map(([id, latin, s, ...real]) => ({ id, latin, real, w: T.word([...s.toLowerCase()], [...s].findIndex((x) => x < 'a')) }));
+  // Changed forms, as the page writes them, that come out like the word of a real language.
+  const MET = { vida: ['vida', 'Spanish'], pan: ['pan', 'Spanish'], kabra: ['cabra', 'Spanish'], amigo: ['amigo', 'Spanish'], noche: ['noche', 'Spanish'], leche: ['leche', 'Spanish'], note: ['notte', 'Italian'], late: ['latte', 'Italian'], ami: ['ami', 'French'] };
+  T.metReal = (ws) => ws.flatMap((w, i) => { const q = MET[look(w)]; return q && T.LATIN[i].real.includes(q[0]) ? [[i, ...q]] : []; });
+  T.LATIN_STEPS = 8;
+  T.speakLatin = (steps) => steps.reduce((ws, n) => ws.map((w) => T.RULES[n].apply(w)), T.LATIN.map((x) => x.w));
+  T.reaching = (ws) => T.RULES.map((r, n) => [n, ws.map((w) => r.apply(w))]).map(([n, q]) => [n, q, q.flatMap((w, i) => (T.same(w, ws[i]) ? [] : [i]))]).filter(([, , hit]) => hit.length).sort((a, b) => b[2].length - a[2].length);
+  T.shared = (a, b) => a.filter((w, i) => T.distance(w, b[i]) <= 0.38).length;
 })();

@@ -23,7 +23,7 @@
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<script>if (/^#(read|write|today)/.test(location.hash)) document.body.className = 'alone';</script>
+<script>if (/^#(read|write|today)/.test(location.hash)) document.body.className = 'alone'; if (/^#latin/.test(location.hash)) document.body.className = 'latin';</script>
 
 <header class="band sea top">
   <a class="brand" href="#" id="home">Island of Tongues</a>
@@ -91,6 +91,7 @@
     <div class="wave" id="wave" hidden></div>
     <div class="trip"><p>What can one ridge of mountains do?</p><a class="button" href="#isle-674-alpalxam5amdamlamtan1an9anhanpanx.who-2-80">See it on island 674</a></div>
     <div class="trip"><p>What if you chose the changes, and not luck?</p><button type="button" data-go="changes">Wear a word down yourself</button><button type="button" id="riddle">Turn one word into another</button></div>
+    <div class="trip"><p>Would a friend still understand your Latin?</p><button type="button" id="latin">Split Latin between two people</button></div>
     <div class="trip find" id="find" tabindex="-1" hidden></div>
     <div class="trip" id="trip" hidden></div>
     <div class="trip"><p>Three words a day, the same for everybody.</p><a class="button" href="#today">Read today’s</a></div>

@@ -49,6 +49,7 @@ The site shows every step in between, with the year and a real language that did
 - [Draw an ox](https://islandoftongues.com/letters.html). Five villages copy it for 2,000 years, and a friend has to guess what the five letters were.
 - Wear a word down yourself: type it, press one real sound change after another, and send a friend the same row of changes for their own name.
 - [Turn "water" into "pater"](https://islandoftongues.com/#riddle-8) in three real sound changes. There are thousands of such riddles, and each has its own link.
+- [Make your own language out of Latin](https://islandoftongues.com/#latin): ten words, eight sound changes. A friend does the same without seeing yours, and then the page shows which words you would both still know.
 - Look through [all 66 sound changes](https://islandoftongues.com/#changes), each with its real case. For 63 of them a link shows the change spreading across an island.
 - Listen to any word, or to one short story in every language of the island.
 - Work backwards: guess the ancient word from its descendants.

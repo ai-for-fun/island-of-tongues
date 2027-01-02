@@ -126,6 +126,18 @@ assert.equal(T.GOOD_RIDDLES.map((n) => T.wordRiddle(n)).map((q) => T.plain(q.to.
 const posed = require('crypto').createHash('sha256').update(riddles.slice(0, 50).map((q) => q.m + T.plain(q.to.s)).join()).digest('hex').slice(0, 16);
 assert.equal(posed, 'cd569f6eb51d572e', 'links to riddles would ask something else');
 
+assert.equal(T.LATIN.map((x) => x.w.s.join('') + x.w.k).join(' '), 'luna1 stela2 nokte1 lakte1 pane1 plenu2 kapra1 vita1 porta1 amiku2', 'links to Latin would start from other words');
+for (let i = 0; i < 300; i++) {
+  const r = T.rng('latin', i), steps = [];
+  for (let k = 0; k < T.LATIN_STEPS; k++) {
+    const good = T.reaching(T.speakLatin(steps)).filter(([, q]) => q.every(T.clean));
+    assert(good.length, `no change is left for Latin after ${steps.join()}`);
+    steps.push(good[Math.floor(r() * good.length)][0]);
+  }
+  assert(T.speakLatin(steps).every((x) => T.clean(x) && x.s.some(T.isV)), `Latin breaks after ${steps.join()}`);
+}
+assert.equal(T.shared(T.speakLatin([]), T.LATIN.map((x) => x.w)), 10, 'Latin does not understand itself');
+
 const w = T.makeWorld('isle-5');
 for (const name of ['Александр', 'Мария', 'John', 'Zoë', 'Łukasz', 'Нгуен', 'Ελένη', 'Щукин', 'Xi', 'Jo', 'Йосип', 'Christopher']) {
   const p = T.nameToProto(name, w.proto);

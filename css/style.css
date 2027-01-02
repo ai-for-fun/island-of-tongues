@@ -297,6 +297,33 @@ button.written:hover:not(:disabled) { background: var(--ground); box-shadow: 0 0
 a.button { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1.5px solid currentColor; border-radius: 3px; text-decoration: none; }
 a.button:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
 
+.latin main > :not(#changes), .latin .top nav, .latin #isle, .latin #allchanges, .latin .end > :not(.maker) { display: none; }
+.latin #changes { min-height: 80svh; }
+.latin #changes .head { margin-bottom: 18px; }
+.tenwords { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.tenwords li { display: grid; padding: 6px 10px; border: 1.5px solid color-mix(in srgb, var(--ink) 25%, transparent); border-radius: 3px; }
+.tenwords li.hit { border-color: var(--red); box-shadow: inset 0 0 0 1.5px var(--red); }
+.tenwords .form { font-size: clamp(25px, 3vw, 36px); line-height: 1.15; overflow-wrap: anywhere; }
+.nexts small { font-size: 14.5px; font-weight: 400; }
+.tablebox { overflow-x: auto; }
+.ten { border-collapse: collapse; }
+.ten th, .ten td { text-align: start; padding: 5px 28px 5px 0; border-bottom: 1px solid color-mix(in srgb, var(--ink) 25%, transparent); font-weight: 400; font-size: 19px; }
+.ten thead th { font-weight: 700; white-space: nowrap; }
+.ten .ear { vertical-align: middle; margin-inline-start: 4px; }
+.ten small { display: block; font-size: 15px; line-height: 1.1; }
+.latin .acts button { padding-inline: 12px; }
+.ten .form { font-size: 26px; line-height: 1.15; }
+.ten .lost .form { color: var(--red); }
+.fates { display: grid; gap: 28px 64px; }
+.fates > div { display: grid; gap: 14px; align-content: start; min-width: 0; }
+.fates p { margin: 0; }
+.fates mark { background: #f0c24b; color: #0b2730; padding: 1px 5px; }
+@media (min-width: 1000px) { .fates { grid-template-columns: 1fr 1fr; } }
+.pasts { display: flex; flex-wrap: wrap; gap: 20px 56px; }
+.pasts > div { flex: 1 1 280px; max-width: 560px; }
+.pasts small { display: block; font-size: 15.5px; font-weight: 400; margin-bottom: 6px; }
+@media (max-width: 759px) { .tenwords { grid-template-columns: repeat(3, 1fr); } .tenwords li { padding: 3px 8px; } .ten th, .ten td { padding-inline-end: 12px; } .ten.real th, .ten.real td { font-size: 17px; } }
+
 #wearword { font-size: 26px; min-height: 58px; width: min(100%, 420px); }
 #bench { display: grid; gap: 14px; }
 .worn { position: sticky; top: 0; z-index: 2; background: var(--paper); padding-block: 6px; }
